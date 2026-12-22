@@ -98,7 +98,7 @@ describe("db", () => {
     const hits = await sql`select speech_id, seq from paragraphs where search_vector @@ to_tsquery('simple', ${q})`;
     expect(hits.length).toBeGreaterThan(0);
     const info = await sql`select lemma_is_version, raw_sha256, word_count from speeches where text_state = 'done' limit 1`;
-    expect(info[0]!.lemma_is_version).toMatch(/^lemma-is@0\.13\.0\+/);
+    expect(info[0]!.lemma_is_version).toMatch(/^lemma-is@0\.14\.0\+/);
     expect(info[0]!.raw_sha256).toHaveLength(64);
     expect(info[0]!.word_count).toBeGreaterThan(0);
   });
@@ -215,7 +215,8 @@ describe("db", () => {
     await sql`delete from paragraph_tokens where speech_id = ${ids[0]!}`;
     await sql`update paragraphs set lemma_seq = '' where speech_id = ${ids[0]!}`;
     await sql`update paragraph_tokens set lemma_is_version = 'lemma-is@0.0.1+old' where speech_id = ${ids[1]!}`;
-    const stats = await reindex(sql, { batch: 3 });
+    const shards = [await reindex(sql, { batch: 3, shard: [0, 2] }), await reindex(sql, { batch: 3, shard: [1, 2] })];
+    const stats = { ...shards[1]!, paragraphs: shards[0]!.paragraphs + shards[1]!.paragraphs };
     const expected = before.filter((r) => r.speech_id === ids[0] || r.speech_id === ids[1]).length;
     expect(stats.paragraphs).toBe(expected);
     const after = await sql`select speech_id, seq, lemma_seq from paragraphs order by speech_id, seq`;

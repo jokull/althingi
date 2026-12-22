@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { analyze, indexLemmaMultiset, indexLemmaSets, indexLemmas, queryGroupsStructured, lemmaText, lemmaVersion, queryGroups, searchTsQuery, seqLemmas, toTsQuery, tokenStream } from "../src/lemma.ts";
+import { parseQuery } from "../src/explain.ts";
 import { parseSpeechText } from "../src/parse.ts";
 
 const dir = new URL("../fixtures/sample/", import.meta.url);
@@ -10,7 +11,7 @@ const paragraphs = readdirSync(dir)
 
 describe("lemma.ts (single source for ingest and query)", () => {
   test("version string pins package + binary", () => {
-    expect(lemmaVersion()).toMatch(/^lemma-is@0\.13\.0\+[0-9a-f]{12}\/r\d+$/);
+    expect(lemmaVersion()).toMatch(/^lemma-is@0\.14\.0\+[0-9a-f]{12}\/r\d+$/);
   });
 
   test("lemmas are lowercase and deduplicated", () => {
@@ -61,6 +62,15 @@ describe("lemma.ts (single source for ingest and query)", () => {
     expect(l).toContain("myndmiðlun");
     expect(l.every((x) => !/\s/.test(x))).toBe(true);
     expect(l).not.toContain("og");
+  });
+
+  test("nouns whose lemma is spelled like a stopword are indexed and found (sumarið, vorið)", () => {
+    for (const [text, lemma] of [["Sumarið var gott.", "sumar"], ["Vorið kemur senn.", "vor"], ["Mótið fór fram.", "mót"]] as const) {
+      expect(analyze(text).lemmaText.split(" ")).toContain(lemma);
+      expect(queryGroups(text.split(" ")[0]!)[0]).toContain(lemma);
+    }
+    expect(parseQuery("sumarið og vorið").dropped).toEqual(["og"]);
+    expect(analyze("Sumar þeirra komu.").lemmaText.split(" ")).not.toContain("sumar"); // the pronoun stays out
   });
 
   test("tsquery building is safe and shaped as AND of OR-groups", () => {

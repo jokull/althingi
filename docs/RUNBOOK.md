@@ -16,6 +16,7 @@ Nothing is exposed to the internet. Public exposure = Cloudflare tunnel + Access
 bun test                                   # 90 tests incl. Postgres (TEST_PG, default laptop docker :5433)
 DATABASE_URL=… bun scripts/eval.ts         # Phase 0 gate (--show prints hits, --dump FILE for judging)
 DATABASE_URL=… bun scripts/reindex.ts      # after ANY change to indexing rules (bump INDEX_REV in src/lemma.ts) or lemma-is
+                                           # big corpus: run 3-4 in parallel with --shard 0/4 … 3/4; safe to interrupt and rerun
 DATABASE_URL=… bun scripts/crawl.ts status # queue, ETA
 ./ops/deploy-web.sh                        # ship code to the mini and restart the web service
 ssh -f -N -L 3051:localhost:3050 mac-mini  # look at the mini's site from the laptop

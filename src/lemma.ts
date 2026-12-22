@@ -13,6 +13,7 @@ import {
   extractSnippets,
   processText,
   type Snippet,
+  isContentHomograph,
   isStopword,
 } from "lemma-is";
 
@@ -23,8 +24,10 @@ const require = createRequire(import.meta.url);
  * r2: lemma_seq keeps stopwords (exact phrases); compound parts go to a separate low-weight field.
  * r3: lemma_text / lemma_parts keep one entry PER OCCURRENCE (a multiset): the ranker can see term frequency.
  *     (lemma-is returns a Set; a paragraph mentioning lögreglustjóri three times ranked like one mentioning it once.)
+ * r4: "sumarið", "vorið", "mótið" keep their noun. Its lemma is spelled like a stopword (sumar = some), and our own
+ *     filter dropped it.
  */
-const INDEX_REV = 3;
+const INDEX_REV = 4;
 
 interface Engine {
   lem: BinaryLemmatizer;
@@ -39,8 +42,8 @@ function load(): Engine {
   const binPath = process.env.LEMMA_BIN ?? require.resolve("lemma-is/data/lemma-is.bin");
   const buf = readFileSync(binPath);
   const sha = createHash("sha256").update(buf).digest("hex").slice(0, 12);
-  // slice() hands loadFromBuffer a view of the file's ArrayBuffer instead of a copy
-  const lem = BinaryLemmatizer.loadFromBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  // pass the Buffer itself: it is read in place. ArrayBuffer.slice() copies, 115 MB more until the first is collected.
+  const lem = BinaryLemmatizer.loadFromBuffer(buf);
   const splitter = new CompoundSplitter(lem, createKnownLemmaSet(lem.getAllLemmas()));
   const pkgVersion = (require("lemma-is/package.json") as { version: string }).version;
   engine = {
@@ -49,6 +52,17 @@ function load(): Engine {
     version: `lemma-is@${pkgVersion}+${sha}/r${INDEX_REV}`,
   };
   return engine;
+}
+
+/**
+ * A lemma as single lowercase lexemes. A multi-word lemma is split the way Postgres would split it, and its pieces are
+ * stopword-filtered. A single word passes through: whoever calls this has already filtered it knowing the surface form,
+ * and only that tells the noun in "sumarið" from the pronoun "sumar".
+ */
+function lexemes(lemma: string): string[] {
+  const raw = lemma.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = raw.map((x) => x.replace(/^-+|-+$/g, "")).filter(Boolean);
+  return raw.length > 1 || out[0] !== raw[0] ? out.filter((x) => !isStopword(x)) : out;
 }
 
 /** Stored per speech so a lemma-is upgrade can be detected and re-indexed. */
@@ -64,10 +78,7 @@ export function indexLemmas(text: string): string[] {
   const { lem, opts } = load();
   const out = new Set<string>();
   for (const l of extractIndexableLemmas(text, lem, opts)) {
-    for (const raw of l.toLowerCase().split(/\s+/)) {
-      const part = raw.replace(/^-+|-+$/g, "");
-      if (part && !isStopword(part)) out.add(part);
-    }
+    for (const x of lexemes(l)) out.add(x);
   }
   return [...out];
 }
@@ -78,10 +89,7 @@ export function indexLemmaSets(text: string): { whole: string[]; parts: string[]
   const norm = (set: Iterable<string>) => {
     const out = new Set<string>();
     for (const l of set) {
-      for (const raw of l.toLowerCase().split(/\s+/)) {
-        const part = raw.replace(/^-+|-+$/g, "");
-        if (part && !isStopword(part)) out.add(part);
-      }
+      for (const x of lexemes(l)) out.add(x);
     }
     return out;
   };
@@ -102,15 +110,15 @@ export function indexLemmaMultiset(text: string): { whole: string[]; parts: stri
   const { lem, opts } = load();
   const whole: string[] = [];
   const parts: string[] = [];
-  const pieces = (l: string) => l.toLowerCase().split(/\s+/).map((x) => x.replace(/^-+|-+$/g, "")).filter((x) => x && !isStopword(x));
   for (const t of processText(text, lem, opts)) {
     if (t.isEntity) continue;
     if (isStopword(t.original)) continue;
     const partSet = new Set<string>();
-    if (t.compoundSplit?.isCompound) for (const l of t.compoundLemmas ?? t.compoundSplit.parts) for (const x of pieces(l)) partSet.add(x);
+    if (t.compoundSplit?.isCompound) for (const l of t.compoundLemmas ?? t.compoundSplit.parts) if (!isStopword(l)) for (const x of lexemes(l)) partSet.add(x);
     const seen = new Set<string>(); // a lemma listed twice for one token counts once for that token
     for (const l of t.lemmas) {
-      for (const x of pieces(l)) {
+      if (isStopword(l) && !isContentHomograph(l, t.original, lem)) continue;
+      for (const x of lexemes(l)) {
         if (seen.has(x)) continue;
         seen.add(x);
         (partSet.has(x) ? parts : whole).push(x);
@@ -132,7 +140,7 @@ export function queryGroups(q: string): string[][] {
   // multi-word lemmas from hyphenated ellipsis compounds ("umhverfis- og samgöngunefnd" -> " og samgöngunefnd") are split
   // and stopword-filtered exactly like the index side does (indexLemmas), so the query never asks for a lexeme "og".
   return buildSearchQuery(q, lem, opts).groups
-    .map((g) => [...new Set(g.flatMap((x) => x.toLowerCase().split(/\s+/).map((p) => p.replace(/^-+|-+$/g, "")).filter((p) => p && !isStopword(p))))])
+    .map((g) => [...new Set(g.flatMap(lexemes))])
     .filter((g) => g.length > 0);
 }
 

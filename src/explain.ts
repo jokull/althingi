@@ -51,7 +51,8 @@ export function parseQuery(raw: string): ParsedQuery {
     for (const g of groups) {
       parts.push({ kind: "word", text: g.any[0] ?? "", lemmas: g.any, ...(g.allOf ? { allOf: g.allOf } : {}) });
     }
-    for (const t of words) if (isStopword(t.lemma)) dropped.push(t.surface);
+    // "sumarið" is searched although its lemma is spelled like a stopword
+    for (const t of words) if (isStopword(t.lemma) && !groups.some((g) => g.any.includes(t.lemma))) dropped.push(t.surface);
   }
   return { parts: parts.filter((x) => x.lemmas.length > 0 || (x.allOf?.length ?? 0) > 0), dropped: [...new Set(dropped)], numbers, empty: parts.every((x) => x.lemmas.length === 0 && !x.allOf?.length) };
 }

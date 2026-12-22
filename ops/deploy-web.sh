@@ -3,7 +3,7 @@
 # The service listens on 127.0.0.1 only; exposure through Cloudflare is a separate, deliberate step (WP7).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-rsync -a --delete --exclude node_modules --exclude .git --exclude 'fixtures/sample/lagasafn_allt.zip' ./ mac-mini:Code/althingi/
+rsync -a --delete --exclude node_modules --exclude .git --exclude .claude --exclude 'fixtures/sample/lagasafn_allt.zip' ./ mac-mini:Code/althingi/
 ssh mac-mini "bash -s" <<'REMOTE'
 set -e
 export PATH=$HOME/.bun/bin:/opt/homebrew/bin:$PATH
