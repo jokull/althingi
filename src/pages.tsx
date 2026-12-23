@@ -211,7 +211,7 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, 
           <p>Ræðutexti frá 115. þingi (október 1991). Eldri ræður eru ekki í þessu safni. Gögn: <a href="https://www.althingi.is">Alþingi</a> · <a href="/um">Um vefinn</a> · <a href="/um#ordskyringar">Orðskýringar</a> · <a href="/nyjast/atom">Nýjustu ræður (Atom)</a> · <a href="/mcp">Fyrir gervigreind (MCP)</a></p>
           <p class="dirs">Skrár: <a href="/thingmenn">Þingmenn</a> · <a href="/flokkar">Flokkar</a> · <a href="/mal">Þingmál</a> · <a href="/thingskjol">Þingskjöl</a> · <a href="/log">Lög</a> · <a href="/nefndir">Nefndir</a> · <a href="/efni">Efnisflokkar</a> · <a href="/dagar">Þingdagar</a> · <a href="/raedur">Ræður</a></p>
           <p>Lemmun byggir á Beygingarlýsingu íslensks nútímamáls (BÍN), © Stofnun Árna Magnússonar í íslenskum fræðum, CC BY-SA 4.0, um lemma-is.</p>
-          <p>Ljósmyndir af þingmönnum á deilispjöldum: <a href="/myndir">höfundar og leyfi</a>.</p>
+          <p>Ljósmyndir af þingmönnum sem fylgja tenglum á samfélagsmiðlum: <a href="/myndir">höfundar og leyfi</a>.</p>
         </div>
       </footer>
     </body>
@@ -1111,10 +1111,10 @@ export const AboutPage = () => (
 
 const LICENCE_IS: Record<string, string> = { "Attribution": "frjáls notkun ef höfundar er getið", "Public domain": "í almannaeigu" };
 export const PhotoCreditsPage = ({ photos }: { photos: Photo[] }) => (
-  <Layout title="Ljósmyndir af þingmönnum – höfundar og leyfi" canonical="/myndir" desc="Höfundar, leyfi og uppruni ljósmynda af þingmönnum sem birtast á deilispjöldum vefsins. Myndirnar eru sóttar á Wikimedia Commons.">
+  <Layout title="Ljósmyndir af þingmönnum – höfundar og leyfi" canonical="/myndir" desc="Höfundar, leyfi og uppruni ljósmynda af þingmönnum sem birtast þegar tengli á vefinn er deilt. Myndirnar eru sóttar á Wikimedia Commons.">
     <article class="doc">
       <h1>Ljósmyndir af þingmönnum</h1>
-      <p class="lede">Myndirnar birtast á deilispjöldum, það er á myndinni sem fylgir tengli á síðu þingmanns eða ræðu á samfélagsmiðlum.</p>
+      <p class="lede">Myndirnar birtast þegar tengli á þingmann eða ræðu er deilt á samfélagsmiðlum.</p>
       <p>Þær eru sóttar á Wikimedia Commons. Þær eru minnkaðar og skornar til en ekki breytt að öðru leyti.</p>
       <dl class="kv gloss">
         {[...photos].sort((a, b) => a.name.localeCompare(b.name, "is")).map((p) => (
