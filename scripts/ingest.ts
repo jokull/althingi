@@ -13,8 +13,9 @@
 //   bun scripts/ingest.ts laws [--zip PATH]                             lagasafn: parse a local zip, or conditional GET
 //   bun scripts/ingest.ts igc --path DIR [--from N --to N] [--limit N]  IGC-Parla TEI → text for SGML-era rows (docs/IGC.md)
 //   bun scripts/ingest.ts status
+//   bun scripts/ingest.ts watch                                          for ops/watchdog.sh: "kind<TAB>message" per problem, read-only
 // Dump, derive and laws steps never take the crawl lock: they run beside the crawler. Exit codes: 3 lock held,
-// 4 blocked (403/challenge), 5 rate limited (429), 6 crawl paused.
+// 4 blocked (403/challenge), 5 rate limited (429), 6 crawl paused, 7 poll ok but nothing new (derive and post can be skipped).
 import { parseArgs } from "node:util";
 import { type LockName, type Sql, connect, finishRun, migrate, startRun, tryLock } from "../src/db.ts";
 import { derive, unresolvedSpeakers } from "../src/derive.ts";
@@ -24,6 +25,7 @@ import { backfillSpeechIndex, post } from "../src/post.ts";
 import { runService } from "../src/service.ts";
 import { runLaws } from "../src/laws-ingest.ts";
 import { igcIngest } from "../src/igc.ts";
+import { watchReport } from "../src/watch.ts";
 
 const log = (s: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${s}`);
 
@@ -45,7 +47,7 @@ const f: Filter = {
   to: v.to ?? v.lthing ? Number(v.to ?? v.lthing) : undefined,
 };
 
-const USAGE = "usage: ingest.ts dump hash|speeches|sittings|misc|drop | derive | post [--quick] | backfill-index | service lists|members|matters|texts|poll|index | laws | igc --path DIR | status";
+const USAGE = "usage: ingest.ts dump hash|speeches|sittings|misc|drop | derive | post [--quick] | backfill-index | service lists|members|matters|texts|poll|index | laws | igc --path DIR | status | watch";
 
 const sql = connect();
 let runId = 0;
@@ -78,7 +80,10 @@ async function speechWorkers(n: number): Promise<number> {
 
 async function locked<T>(name: LockName, fn: () => Promise<T>): Promise<T> {
   if (shard) return fn(); // child of a --workers parent that holds the lock
-  if (!(await tryLock(sql, name))) { console.error(`the ${name} lock is held by another process; refusing to run two`); process.exit(3); }
+  if (!(await tryLock(sql, name))) { console.error(`the ${name} lock is held by another process; refusing to run two`);
+    if (runId) await finishRun(sql, runId, { status: "skipped", note: `${name} lock held` });
+    process.exit(3);
+  }
   return fn();
 }
 
@@ -117,9 +122,10 @@ async function status() {
 let status_ = "ok";
 let note: string | null = null;
 try {
-  if (!group || !["dump", "derive", "post", "backfill-index", "service", "laws", "igc", "status"].includes(group)) { console.error(USAGE); process.exit(2); }
-  await migrate(sql);
+  if (!group || !["dump", "derive", "post", "backfill-index", "service", "laws", "igc", "status", "watch"].includes(group)) { console.error(USAGE); process.exit(2); }
+  if (group !== "watch") await migrate(sql);
   if (group === "status") { await status(); }
+  else if (group === "watch") { for (const line of await watchReport(sql)) console.log(line); }
   else {
     runId = await startRun(sql, [group, sub].filter(Boolean).join(" "));
     let files = 0, rows = 0;
@@ -158,6 +164,7 @@ try {
       files = r.files; rows = r.rows;
     }
     await finishRun(sql, runId, { status: status_, requests, files, rows });
+    if (group === "service" && sub === "poll" && rows === 0) process.exitCode = 7;
   }
 } catch (e) {
   if (e instanceof Blocked) { status_ = "blocked"; note = e.message; process.exitCode = 4; }
