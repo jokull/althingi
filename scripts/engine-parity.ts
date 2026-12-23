@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Holds src/engine.ts to Postgres: every query is also ranked exhaustively in SQL (ts_rank_cd over ALL candidates, no
 // cap, no window) and the top N, scores and totals must agree. DATABASE_URL=… bun scripts/engine-parity.ts [--n 25] [q…]
+// --cases '[{"q":"…","lthing":118}]' runs exactly those searches (keep them narrow on the live database).
 import { parseArgs } from "node:util";
 import postgres from "postgres";
 import { corpusState } from "../src/corpus.ts";
@@ -8,19 +9,19 @@ import { parseQuery } from "../src/explain.ts";
 import { PLAIN } from "../src/engine.ts";
 import { type SearchParams, numberProximityTsQuery, phraseTsQuery, recallTsQuery, search } from "../src/search.ts";
 
-const { values: v, positionals } = parseArgs({ options: { n: { type: "string" } }, allowPositionals: true });
+const { values: v, positionals } = parseArgs({ options: { n: { type: "string" }, cases: { type: "string" } }, allowPositionals: true });
 const N = Number(v.n ?? 25);
 const sql = postgres(process.env.DATABASE_URL!, { max: 4, onnotice: () => {}, connection: { statement_timeout: 120_000, enable_seqscan: "off", jit: "off", work_mem: "64MB" } });
 const cur = (await corpusState(sql)).currentLthing;
 
 const golden = JSON.parse(await Bun.file(new URL("../test/golden/queries.json", import.meta.url)).text()) as { q: string; kind: string }[];
-const cases: SearchParams[] = (positionals.length ? positionals : [
+const cases: SearchParams[] = v.cases ? JSON.parse(v.cases) as SearchParams[] : (positionals.length ? positionals : [
   ...golden.filter((g) => g.kind === "fts" || g.kind === "phrase").map((g) => g.q),
   "umhverfis- og samgöngunefnd", "vindorkuverkefni", "hvalkjötsframleiðsla", "strandveiðar sumarið", "kosningar vorið", "BBC", "forseti",
   "mál", "sjávarútvegur kvóti byggðir", "heilbrigðisþjónusta á landsbyggðinni", "bankar vextir verðtrygging heimili", "\"hæstvirtur ráðherra\" vextir", "\"gera ráð fyrir\"",
   "lög 2024", "zzzz", "verðbólga zzzz",
 ]).map((q) => ({ q }));
-if (!positionals.length) {
+if (!positionals.length && !v.cases) {
   const [m] = await sql<{ member_id: number; party_id: number; mk: number; mc: string; l: number; d: string }[]>`
     select member_id, party_id, matter_nr as mk, matter_cls as mc, lthing as l, speech_date::text as d from speech_index where party_id is not null and matter_nr is not null order by md5(id) limit 1`;
   for (const f of [{ memberId: m!.member_id }, { partyId: m!.party_id }, { lthing: m!.l }, { type: "andsvar" }, { debate: ["1", "2"] }, { dateFrom: m!.d }, { dateTo: m!.d }, { office: "fjmrh" }, { capacity: "ráðherra" }, { matterCls: m!.mc, matterNr: m!.mk }])
