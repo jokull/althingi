@@ -16,8 +16,8 @@ import { Lru } from "./cache.ts";
 import { corpusState, type SessionInfo } from "./corpus.ts";
 import type { Sql } from "./db.ts";
 import { type ParsedQuery, describe, parseQuery } from "./explain.ts";
-import { type EngineFilters, contentLemma, rankCorpus } from "./engine.ts";
-import { type Snippet, snippets, tokenStream } from "./lemma.ts";
+import { type EngineFilters, rankCorpus } from "./engine.ts";
+import { type Snippet, snippets } from "./lemma.ts";
 import { snippetFromTokens } from "./snippet.ts";
 
 export interface SearchParams {
@@ -190,7 +190,8 @@ export function recallTsQuery(p: ParsedQuery): string | null {
  * sequence vector: "fjárlög 2026", "síðustu fjárlögum fyrir þetta ár, árið 2026" (gap 5, found by the judge: 4 was too tight).
  * A year elsewhere in the paragraph does not count.
  */
-export function numberProximityTsQuery(p: ParsedQuery, maxGap = 8): string | null {
+const NUMBER_GAP = 8, NUMBER_WORDS = 8;
+export function numberProximityTsQuery(p: ParsedQuery, maxGap = NUMBER_GAP): string | null {
   if (p.numbers.length === 0) return null;
   const lemmas = new Set<string>();
   for (const part of p.parts) {
@@ -198,7 +199,7 @@ export function numberProximityTsQuery(p: ParsedQuery, maxGap = 8): string | nul
     part.lemmas.forEach((l) => lemmas.add(l));
     part.allOf?.flat().forEach((l) => lemmas.add(l));
   }
-  const ls = [...lemmas].slice(0, 8);
+  const ls = [...lemmas].slice(0, NUMBER_WORDS);
   if (ls.length === 0) return null;
   const perNumber = p.numbers.map((n) => {
     const terms: string[] = [];
@@ -335,20 +336,19 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
 
   const viaEngine = async (): Promise<RankedList | null> => {
     const words = parsed.parts.filter((x) => x.kind === "word" && (x.lemmas.length || x.allOf?.length)).map((x) => ({ lemmas: x.lemmas, ...(x.allOf ? { allOf: x.allOf } : {}) }));
-    const phraseLemmas = [...new Set(parsed.parts.filter((x) => x.kind === "phrase").flatMap((x) => tokenStream(x.text))
-      .filter((t) => t.kind === "word" && contentLemma(t.surface, t.lemma)).map((t) => t.lemma))];
+    const phrases = parsed.parts.filter((x) => x.kind === "phrase" && x.lemmas.length).map((x) => x.lemmas);
+    const nearWords = [...new Set(words.flatMap((w) => [...w.lemmas, ...(w.allOf ?? []).flat()]))].slice(0, NUMBER_WORDS);
+    const near = prox ? { numbers: parsed.numbers, words: nearWords, gap: NUMBER_GAP } : null;
     const filters: EngineFilters = { memberId: p.memberId, type: p.type, lthing: p.lthing, matterCls: p.matterCls, matterNr: p.matterNr, partyId: p.partyId,
       office: p.office, capacity: p.capacity, debate: p.debate, from: p.dateFrom, to: p.dateTo };
     const titles = rq && !byTime ? await sql<{ k: string }[]>`select lthing || '/' || cls || '/' || nr as k from matters where title_vector @@ ${rq}` : [];
-    // what the SQL path multiplies in per paragraph text: the surface boost, and for phrase-only queries the phrase rank
-    const boost = byTime ? sql`1.0` : sql`(${rq ? sql`1.0` : sql`ts_rank_cd(${W}, p.seq_vector, ${pq!}, 1) * i.q`} * ${exactBoost.length ? exactBoost.reduce((acc, f) => sql`${acc} * ${f}`) : sql`1.0`})`;
-    const verify = pq || prox ? async (ids: string[], seqs: number[]) => new Map((await sql<{ i: number; m: number }[]>`
-      select k.i::int - 1 as i, ${boost}::float8 as m
+    const boost = exactBoost.length ? async (ids: string[], seqs: number[]) => new Map((await sql<{ i: number; m: number }[]>`
+      select k.i::int - 1 as i, (${exactBoost.reduce((acc, f) => sql`${acc} * ${f}`)})::float8 as m
       from unnest(${ids}::text[], ${seqs}::int[]) with ordinality as k(sid, sq, i)
-      join paragraphs p on p.speech_id = k.sid and p.seq = k.sq join paragraph_index i on i.speech_id = k.sid and i.seq = k.sq
-      where true ${pq ? sql`and p.seq_vector @@ ${pq}` : sql``} ${prox ? sql`and p.seq_vector @@ to_tsquery('simple', ${prox})` : sql``}`).map((r) => [r.i, Number(r.m)])) : null;
-    const r = await rankCorpus(sql, version, { words, phraseLemmas, filters, order: newest ? "newest" : oldest ? "oldest" : "score", currentLthing: current, titleMatters: new Set(titles.map((t) => t.k)), verify });
-    return r && { length: r.length, at: (i) => r.at(i), total: r.total, capped: !r.exact, engine: true };
+      join paragraphs p on p.speech_id = k.sid and p.seq = k.sq`).map((r) => [r.i, Number(r.m)])) : null;
+    const r = await rankCorpus(sql, version, { words, phrases, near, filters, order: newest ? "newest" : oldest ? "oldest" : "score", currentLthing: current,
+      titleMatters: new Set(titles.map((t) => t.k)), boost, maxBoost: 1.5 ** exactBoost.length });
+    return r && { length: r.length, at: (i) => r.at(i), total: r.total, capped: false, engine: true };
   };
 
   type Row = {

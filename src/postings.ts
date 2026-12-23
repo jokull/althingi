@@ -78,21 +78,23 @@ export interface SegmentMeta {
 
 export interface Segment {
   lthing: number; rev: number; nPar: number; nSpeech: number;
-  parSpeech: Int32Array; parSeq: Int32Array; parFactor: Float32Array;
+  parSpeech: Int32Array; parSeq: Int32Array;
+  /** static score / ln(positions + 1) of the word vector, and of the sequence vector (phrase-only queries) */
+  parFactor: Float32Array; parSeqFactor: Float32Array;
   meta: SegmentMeta;
 }
 
-export function encodePar(speech: number[], seq: number[], factor: number[]): Uint8Array {
-  const n = speech.length, b = new ArrayBuffer(n * 12);
-  new Int32Array(b, 0, n).set(speech); new Int32Array(b, n * 4, n).set(seq); new Float32Array(b, n * 8, n).set(factor);
+export function encodePar(speech: number[], seq: number[], factor: number[], seqFactor: number[]): Uint8Array {
+  const n = speech.length, b = new ArrayBuffer(n * 16);
+  new Int32Array(b, 0, n).set(speech); new Int32Array(b, n * 4, n).set(seq); new Float32Array(b, n * 8, n).set(factor); new Float32Array(b, n * 12, n).set(seqFactor);
   return new Uint8Array(b);
 }
 export function decodeSegment(r: { lthing: number; rev: number; n_par: number; par: Uint8Array; meta: string }): Segment {
   const b = new Uint8Array(r.par).buffer, n = r.n_par; // copy: aligned, and independent of the driver's buffer
-  if (b.byteLength !== n * 12) throw new Error(`search_segment ${r.lthing}: ${b.byteLength} bytes for ${n} paragraphs`);
+  if (b.byteLength !== n * 16) throw new Error(`search_segment ${r.lthing}: ${b.byteLength} bytes for ${n} paragraphs`);
   const meta = JSON.parse(r.meta) as SegmentMeta;
   return { lthing: r.lthing, rev: r.rev, nPar: n, nSpeech: meta.id.length, meta,
-    parSpeech: new Int32Array(b, 0, n), parSeq: new Int32Array(b, n * 4, n), parFactor: new Float32Array(b, n * 8, n) };
+    parSpeech: new Int32Array(b, 0, n), parSeq: new Int32Array(b, n * 4, n), parFactor: new Float32Array(b, n * 8, n), parSeqFactor: new Float32Array(b, n * 12, n) };
 }
 
 // ---------------------------------------------------------------- ranking
@@ -174,6 +176,50 @@ export function rankSegment(seg: Segment, parts: RankPart[], postings: Map<strin
   const score = new Float64Array(docs.length);
   for (let k = 0; k < docs.length; k++) score[k] = coverDensity(occ[k]!.sort((a, b) => a - b), rankNeed) * parFactor[docs[k]!]!;
   return { par: Int32Array.from(docs), score };
+}
+
+/**
+ * Paragraphs containing every phrase (lemmas at consecutive positions), with the number of occurrences. For a phrase,
+ * ts_rank_cd is 0.3 per occurrence (each is a cover without noise words); several phrases add up.
+ */
+export function phraseMatches(phrases: string[][], postings: Map<string, Uint8Array>): Map<number, number> {
+  let out: Map<number, number> | null = null;
+  for (const ph of phrases) {
+    // rarest lemma first: it decides which paragraphs of the common ones are decoded at all
+    const order = ph.map((l, i) => ({ b: postings.get(l), i })).sort((a, b) => (a.b?.length ?? 0) - (b.b?.length ?? 0));
+    const prev: Map<number, number> | null = out;
+    let starts: Map<number, number[]> | null = null;
+    for (const { b, i } of order) {
+      if (!b) return new Map();
+      const cur: Map<number, number[]> | null = starts, next = new Map<number, number[]>();
+      occurrences(b, (d) => (cur ? cur.has(d) : !prev || prev.has(d)), (d, pos) => {
+        const at = pos - i;
+        if (cur && !cur.get(d)!.includes(at)) return;
+        const l = next.get(d);
+        if (l) l.push(at); else next.set(d, [at]);
+      });
+      starts = next;
+    }
+    const got = new Map<number, number>();
+    for (const [d, l] of starts!) got.set(d, l.length + (prev?.get(d) ?? 0));
+    out = got;
+  }
+  return out ?? new Map();
+}
+
+/** Paragraphs where every number stands within `gap` tokens of one of the words, on either side. */
+export function nearMatches(numbers: string[], words: string[], gap: number, postings: Map<string, Uint8Array>): Set<number> {
+  let out: Set<number> | null = null;
+  for (const n of numbers) {
+    const b = postings.get(n), prev: Set<number> | null = out, at = new Map<number, number[]>(), got = new Set<number>();
+    if (b) occurrences(b, (d) => !prev || prev.has(d), (d, pos) => { const l = at.get(d); if (l) l.push(pos); else at.set(d, [pos]); });
+    for (const w of words) {
+      const c = postings.get(w);
+      if (c) occurrences(c, (d) => at.has(d) && !got.has(d), (d, pos) => { if (at.get(d)!.some((x) => x !== pos && Math.abs(x - pos) <= gap)) got.add(d); });
+    }
+    out = got;
+  }
+  return out ?? new Set();
 }
 
 // Three walks over the same encoding, kept separate because each is the inner loop of its case.

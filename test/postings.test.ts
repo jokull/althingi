@@ -8,7 +8,7 @@ import { resetCorpusState } from "../src/corpus.ts";
 import { ingestSpeechXml } from "../src/ingest.ts";
 import { lemmaText } from "../src/lemma.ts";
 import { parseSessions, parseSpeechList } from "../src/parse.ts";
-import { PostingsBuilder, type RankPart, type Segment, decodeSegment, encodePar, parseTsVector, rankSegment } from "../src/postings.ts";
+import { PostingsBuilder, type RankPart, type Segment, decodeSegment, encodePar, nearMatches, parseTsVector, phraseMatches, rankSegment } from "../src/postings.ts";
 import { search } from "../src/search.ts";
 
 const ADMIN = process.env.TEST_PG ?? "postgres://postgres:dev@localhost:5433/postgres";
@@ -19,7 +19,7 @@ const segmentOf = (vectors: string[]): { seg: Segment; postings: Map<string, Uin
   const b = new PostingsBuilder();
   const factor = vectors.map((v, i) => 1 / Math.log(b.add(i, v) + 1));
   const meta = { id: vectors.map((_, i) => `s${i}`), started: vectors.map(() => "2026-01-01 00:00:00"), member: [], party: [], cls: [], nr: [], dict: [], type: [], debate: [], office: [], capacity: [] };
-  return { postings: new Map(b.entries()), seg: decodeSegment({ lthing: 1, rev: 1, n_par: vectors.length, par: encodePar(vectors.map((_, i) => i), vectors.map(() => 0), factor), meta: JSON.stringify(meta) }) };
+  return { postings: new Map(b.entries()), seg: decodeSegment({ lthing: 1, rev: 1, n_par: vectors.length, par: encodePar(vectors.map((_, i) => i), vectors.map(() => 0), factor, factor), meta: JSON.stringify(meta) }) };
 };
 
 describe("postings (pure)", () => {
@@ -36,6 +36,21 @@ describe("postings (pure)", () => {
     expect(par([{ lemmas: ["a"] }, { lemmas: ["b"] }])).toEqual([0]);
     expect(par([{ lemmas: ["a"], allOf: [["p"], ["q", "zz"]] }, { lemmas: ["b"] }])).toEqual([0, 2]);
     expect(par([{ lemmas: ["zz"] }])).toEqual([]);
+  });
+});
+
+describe("word order (pure)", () => {
+  const { postings } = segmentOf(["'a':1,5 'b':2,9 'c':3", "'a':2 'b':1", "'a':1 'b':2,4 'n':12", "'a':1,2,3 'n':9"]);
+  test("phrases: consecutive and in order, every occurrence counted, repeated words, several phrases", () => {
+    expect([...phraseMatches([["a", "b"]], postings)]).toEqual([[0, 1], [2, 1]]);
+    expect([...phraseMatches([["a", "a"]], postings)]).toEqual([[3, 2]]);
+    expect([...phraseMatches([["a", "b"], ["b", "c"]], postings)]).toEqual([[0, 2]]);
+    expect(phraseMatches([["a", "zz"]], postings).size).toBe(0);
+  });
+  test("a number must be within the gap of a word", () => {
+    expect([...nearMatches(["n"], ["a", "b"], 8, postings)].sort()).toEqual([2, 3]);
+    expect([...nearMatches(["n"], ["a"], 8, postings)]).toEqual([3]);
+    expect(nearMatches(["zz"], ["a"], 8, postings).size).toBe(0);
   });
 });
 
