@@ -66,7 +66,7 @@ Rules:
 
 - A dump lands under `incoming/`, is read back from start to end with `pg_restore`, and only then moved to `nightly/`. Old ones are deleted after that, by count, so backups that stop do not age away.
 - The archive is built from the newest dump in R2, not from the live database (`ops/archive.sh`, `src/archive.ts`). `TABLES` in `src/archive.ts` decides what is public: everything in `althingi-gogn` can be downloaded by anyone, so never put a dump there. A build with over 1 % fewer rows in a table than last month is refused; if the drop is right, delete `~/althingi/archive.json` and run `ops/archive.sh`.
-- `~/althingi/archive.json` holds the date and size shown on `/um`. The file may be cached for an hour after it is replaced.
+- `~/althingi/archive.json` holds the date and size shown on `/um`. Visitors and the edge may keep the old file for up to four hours after it is replaced.
 - The watchdog alerts when there has been no good backup for 36 h or the archive is over 33 days old.
 - The key is the account token `althingi-backup`, limited to these two buckets, in `~/althingi/.env` (`RCLONE_CONFIG_ALTHINGI_*`). `.env` itself is not backed up: `ops/mini-setup.sh` makes new passwords, and a new token is made with `cf accounts tokens create`.
 - By hand: `ops/backup.sh`, `ops/archive.sh`. Change of schedule: edit the plist, copy it to `~/Library/LaunchAgents/`, `launchctl bootout` and `bootstrap`.
