@@ -1,6 +1,6 @@
 // The poll schedule and the watchdog rules: pure functions, plus a replay of autumn 2026 as the mini recorded it.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -140,6 +140,7 @@ describe("ops/watchdog.sh", () => {
     const home = mkdtempSync(join(tmpdir(), "watchdog-"));
     mkdirSync(join(home, "althingi"));
     writeFileSync(join(home, "althingi", ".env"), "");
+    for (const f of ["backup.ok", "archive.json"]) writeFileSync(join(home, "althingi", f), "");
     const out = join(home, "out"), sent = join(home, "sent"), send = join(home, "send.sh");
     writeFileSync(send, `#!/bin/bash\nprintf '%s\\n' "$1" >> ${sent}\n`); chmodSync(send, 0o755);
     writeFileSync(sent, "");
@@ -157,6 +158,11 @@ describe("ops/watchdog.sh", () => {
     run("");
     expect(run("waiting\tnew\n")).toHaveLength(2);
     expect(run("", "false").at(-1)).toContain("ingest check failed");
+    const old = Date.now() / 1000 - 37 * 3600;
+    utimesSync(join(home, "althingi", "backup.ok"), old, old);
+    expect(run("").at(-1)).toContain("no good backup");
+    rmSync(join(home, "althingi", "archive.json"));
+    expect(run("").at(-1)).toContain("public archive");
   });
 });
 

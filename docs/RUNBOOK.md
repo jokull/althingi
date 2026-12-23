@@ -54,8 +54,25 @@ Rules:
 - Search ranks from `search_postings` / `search_sequence` / `search_segment` (PERFORMANCE §7), rebuilt per session by `post`. Switch back to SQL ranking: `ALTHINGI_SEARCH=sql` in `~/althingi/.env`, then restart the web service. Check against Postgres: `bun scripts/engine-parity.ts` on a dev copy.
 - `post --quick` runs at the end of every poll (speech_index for the current session + corpus_state); the nightly/weekly `post` also refreshes the vocab MV.
 
-## Backups (scripts ready, not yet scheduled)
-`ops/backup.sh` (nightly pg_dump), `ops/restore-test.sh` (monthly), `ops/alert.sh` (Telegram via openclaw; needs `ALERT_TELEGRAM_TARGET` in `~/althingi/.env`).
+## Backups and the public archive (live since 2026-12-23)
+
+`ops/backup.sh` runs nightly at 04:10 (launchd `com.jokull.althingi-backup`, log `~/althingi/logs/backup.log`). Everything goes to R2 on the personal account; the mini keeps no copy, its disk is nearly full.
+
+| What | Where | Kept |
+|---|---|---|
+| Full `pg_dump -Fc` (about 2.7 GB, 3 min) | private bucket `althingi-backups`, `nightly/` | 14 newest |
+| Downloaded source files (`raw`, `xml-dump`, `igc`, `data`) | `althingi-backups`, `raw/`, weekly | 3 newest |
+| Public archive: SQLite and a readme, zipped | public bucket `althingi-gogn`, `https://althingi-gogn.solberg.is/althingi.zip` | one file, replaced monthly |
+
+- A dump lands under `incoming/`, is read back from start to end with `pg_restore`, and only then moved to `nightly/`. Old ones are deleted after that, by count, so backups that stop do not age away.
+- The archive is built from the newest dump in R2, not from the live database (`ops/archive.sh`, `src/archive.ts`). `TABLES` in `src/archive.ts` decides what is public: everything in `althingi-gogn` can be downloaded by anyone, so never put a dump there. A build with over 1 % fewer rows in a table than last month is refused; if the drop is right, delete `~/althingi/archive.json` and run `ops/archive.sh`.
+- `~/althingi/archive.json` holds the date and size shown on `/um`. The file may be cached for an hour after it is replaced.
+- The watchdog alerts when there has been no good backup for 36 h or the archive is over 33 days old.
+- The key is the account token `althingi-backup`, limited to these two buckets, in `~/althingi/.env` (`RCLONE_CONFIG_ALTHINGI_*`). `.env` itself is not backed up: `ops/mini-setup.sh` makes new passwords, and a new token is made with `cf accounts tokens create`.
+- By hand: `ops/backup.sh`, `ops/archive.sh`. Change of schedule: edit the plist, copy it to `~/Library/LaunchAgents/`, `launchctl bootout` and `bootstrap`.
+
+**Restore.** Test: `ops/restore-test.sh` on the laptop (30 GB free) restores the newest dump into a throw-away cluster; run it after schema changes. For real, on a machine with Postgres 17: run `ops/mini-setup.sh` (roles, empty database), then
+`rclone cat althingi:althingi-backups/nightly/althingi-<date>.dump | pg_restore --exit-on-error -d althingi`. The dump holds the search indexes, so nothing needs to be rebuilt. Unpack the newest `raw/` file into `~/althingi`, and recreate `xml-mirror` from the `raedur/` folders of `xml-dump`.
 
 ## Public edge (live since 2026-11-11)
 

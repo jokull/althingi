@@ -1,4 +1,5 @@
 // Server-rendered pages (Hono JSX). No client framework: htmx plus one small inline script (typeahead keys, copy). Icelandic UI.
+import { ARCHIVE_URL, type ArchiveInfo } from "./archive.ts";
 import { cardUrl, DEFAULT_CARD, type Card } from "./cards.ts";
 import type { Photo } from "./photos.ts";
 import { KINDS, personLike, topResult, type EntityHit, type EntityResult, type Kind } from "./entities.ts";
@@ -208,7 +209,7 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, 
       <main id="main" class={wide ? "page wide" : "page"}>{children}</main>
       <footer class="foot">
         <div>
-          <p>Ræðutexti frá 115. þingi (október 1991). Eldri ræður eru ekki í þessu safni. Gögn: <a href="https://www.althingi.is">Alþingi</a> · <a href="/um">Um vefinn</a> · <a href="/um#ordskyringar">Orðskýringar</a> · <a href="/nyjast/atom">Nýjustu ræður (Atom)</a> · <a href="/mcp">Fyrir gervigreind (MCP)</a></p>
+          <p>Ræðutexti frá 115. þingi (október 1991). Eldri ræður eru ekki í þessu safni. Gögn: <a href="https://www.althingi.is">Alþingi</a> · <a href="/um">Um vefinn</a> · <a href="/um#ordskyringar">Orðskýringar</a> · <a href="/nyjast/atom">Nýjustu ræður (Atom)</a> · <a href="/um#gogn">Sækja gögnin</a> · <a href="/mcp">Fyrir gervigreind (MCP)</a></p>
           <p class="dirs">Skrár: <a href="/thingmenn">Þingmenn</a> · <a href="/flokkar">Flokkar</a> · <a href="/mal">Þingmál</a> · <a href="/thingskjol">Þingskjöl</a> · <a href="/log">Lög</a> · <a href="/nefndir">Nefndir</a> · <a href="/efni">Efnisflokkar</a> · <a href="/dagar">Þingdagar</a> · <a href="/raedur">Ræður</a></p>
           <p>Lemmun byggir á Beygingarlýsingu íslensks nútímamáls (BÍN), © Stofnun Árna Magnússonar í íslenskum fræðum, CC BY-SA 4.0, um lemma-is.</p>
           <p>Ljósmyndir af þingmönnum sem fylgja tenglum á samfélagsmiðlum: <a href="/myndir">höfundar og leyfi</a>.</p>
@@ -1079,7 +1080,7 @@ export const HomePage = ({ stats, lthing, parties, agents, jsonld }: { stats: { 
   );
 };
 
-export const AboutPage = () => (
+export const AboutPage = ({ archive = null }: { archive?: ArchiveInfo | null }) => (
   <Layout title="Um vefinn – leit í ræðum Alþingis" canonical="/um" desc="Hvaðan gögnin koma, hvað safnið nær yfir, hvað er áætlað og orðskýringar á heitum sem notuð eru um þingstörf.">
     <article class="doc">
       <h1>Um vefinn</h1>
@@ -1091,6 +1092,10 @@ export const AboutPage = () => (
       <p>Kóði vefsins er opinn á <a href="https://github.com/jokull/althingi">GitHub</a>. Þar má líka tilkynna villur og senda ábendingar.</p>
       <h2>Mörk safnsins</h2>
       <p>Ræðutexti er til frá 115. þingi (október 1991). Eldri ræður (fyrir 115. þing) eru aðeins skráðar í ræðuskrá, textinn er ekki sóttur og því ekki leitarbær. Allar „fyrstu“ og „samtals“ tölur eiga við tímabilið frá 115. þingi (október 1991).</p>
+      {archive && <>
+        <h2 id="gogn">Sækja gögnin</h2>
+        <p>Ræðusafnið er allt í einni skrá: <a href={ARCHIVE_URL}>althingi.zip</a> ({n(Math.round(archive.bytes / 1e6))} MB, gögn til {fmtDate(archive.date)}). Í henni er SQLite-gagnagrunnur með ræðum, þingmönnum, þingmálum og atkvæðagreiðslum. Skráin er endurnýjuð mánaðarlega og kemur þá í stað þeirrar eldri. Heimildir og lýsing á töflunum eru í LESTUMIG.txt.</p>
+      </>}
       <h2>Hvað er áætlað</h2>
       <p>Tengsl sem ekki eru gefin upp í gögnunum (til dæmis hvaða ræðu andsvar svarar) eru merkt sem áætluð. Framíköll eru birt en ekki leitarbær.</p>
       <h2 id="ordskyringar">Orðskýringar</h2>
