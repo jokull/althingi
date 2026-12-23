@@ -77,7 +77,7 @@ async function photoCard(job: CardJob, p: Photo): Promise<Node> {
     h("div", { position: "absolute", left: 72, top: speech ? 66 : 64, width: W, flexDirection: "column" }, ...(speech ? [kicker, title] : [title, kicker])),
     h("div", { position: "absolute", left: 72, bottom: 124, width: W, flexDirection: "column" }, ...lower),
     site({ left: 72, bottom: 46 }),
-    h("div", { position: "absolute", right: 448, bottom: 50, width: 330, justifyContent: "flex-end", textAlign: "right", fontSize: 17, lineHeight: 1.25, color: MUTED }, job.credit ?? ""),
+    h("div", { position: "absolute", right: 448, bottom: 50, width: 390, justifyContent: "flex-end", textAlign: "right", fontSize: 17, lineHeight: 1.25, color: MUTED }, (job.credit ?? "").replace(/CC BY .+$/, (l) => l.replace(/ /g, "\u00a0"))),
     portrait(p, 400, 630, { position: "absolute", right: 0, top: 0 }));
 }
 
