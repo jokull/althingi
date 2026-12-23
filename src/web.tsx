@@ -13,7 +13,7 @@ import { legacyPath, renderMd } from "./md-routes.ts";
 import { refreshPartyIds } from "./party-ids.ts";
 import { aboutMd, corpusFacts, homeJsonLd, homeMd, llmsFullTxt, llmsTxt, mcpMd, openApi, serverCard } from "./agent-docs.ts";
 import { clearWinner, findMembers, suggest } from "./suggest.ts";
-import { committeePage, composition, corpusStats, dayPage, docPage, isSpeechId, lawPage, matterExtras, matterFeed, matterPage, matterTranscript, memberPage, partiesFor, partyPage, sessionState, speechPage, topicPage } from "./queries.ts";
+import { committeePage, composition, corpusStats, dayPage, docPage, isSpeechId, lawKnown, lawPage, matterExtras, matterFeed, matterPage, matterTranscript, memberPage, partiesFor, partyPage, sessionState, speechPage, topicPage } from "./queries.ts";
 import { describeIntent, interpret, type NamedId } from "./intent.ts";
 import { readCorpusState } from "./corpus.ts";
 import { fmtDateTime, mdHref } from "./pages.tsx";
@@ -21,7 +21,7 @@ import { AgentsSection, McpPage } from "./agent-pages.tsx";
 import { KINDS, nameMatches, searchEntities, type Kind } from "./entities.ts";
 import { CommitteesIndexView, DayYearsView, DaysOfYearView, LatestSpeechesView, LawYearsView, LawsOfYearView, MembersIndexView, PartiesIndexView, SessionDocsView, SessionMattersView, SessionsIndexView, TopicsIndexView } from "./pages.tsx";
 import { committeesIndex, dayYears, daysOfYear, latestSpeeches, lawYears, lawsOfYear, membersIndex, partiesIndex, sessionDocs, sessionMatters, sessionsWith, topicsIndex } from "./indexes.ts";
-import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, NotFound, ServerError, lawKnown, PartyPageView, Rows, SearchPage, SpeechPageView, type SearchView } from "./pages.tsx";
+import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, NotFound, ServerError, PartyPageView, Rows, SearchPage, SpeechPageView, type SearchView } from "./pages.tsx";
 
 const IMMUTABLE = "public, s-maxage=31536000, stale-while-revalidate=86400, stale-if-error=604800";
 const LIVE = "public, s-maxage=300, stale-while-revalidate=3600, stale-if-error=86400";

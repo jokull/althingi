@@ -5,6 +5,7 @@ import { raw } from "hono/html";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { CommitteeMatter, DayPage, DocPage, LawPage, ListedMatter, MatterExtras, MatterPage, MemberPage, PartyPage, SpeechPage, TranscriptSpeech } from "./queries.ts";
+import { lawKnown } from "./queries.ts";
 import { lawUrl } from "./laws.ts";
 import { partyHref } from "./party-ids.ts";
 import type { DocRow, LawRow, MemberRow, PartyRow, SessionRow } from "./indexes.ts";
@@ -777,9 +778,6 @@ export const MatterPageView = ({ m, x }: { m: MatterPage; x?: MatterExtras }) =>
 
 // ---------------------------------------------------------------- law, member, party, day, home, about
 
-/** false for a year/number we know nothing about: the page still links to althingi.is, but is served as a 404 */
-export const lawKnown = (l: LawPage): boolean => l.law !== null || l.matters.length > 0 || l.amendedBy.length > 0 || l.amends.length > 0;
-
 export const LawPageView = ({ l }: { l: LawPage }) => {
   const { year, nr, law, matters } = l;
   const label = `Lög nr. ${nr}/${year}`;
@@ -787,7 +785,7 @@ export const LawPageView = ({ l }: { l: LawPage }) => {
   return (
     <Layout title={law ? `${law.title} (${label})` : `${label} – mál sem breyttu þeim`} canonical={known ? `/log/${year}/${nr}` : undefined}
       desc={known ? clip([law ? `${label}: ${law.title}.` : `${label}, ekki í gildandi lagasafni.`, law?.inForce ? `${law.inForce.replace(/\.$/, "")}.` : "",
-        `Í safninu: ${count(matters.length, "þingmál sem breytir lögunum", "þingmál sem breyta lögunum")}${l.amendedBy.length ? ` og ${count(l.amendedBy.length, "breytingarlög", "breytingarlög")}` : ""}.`].filter(Boolean).join(" "), 300) : undefined}
+        `Í safninu: ${[matters.length || !l.amends.length ? count(matters.length, "þingmál sem breytir lögunum", "þingmál sem breyta lögunum") : "", l.amendedBy.length ? `${n(l.amendedBy.length)} breytingarlög` : "", l.amends.length ? `${n(l.amends.length)} lög sem þau breyttu` : ""].filter(Boolean).join(", ")}.`].filter(Boolean).join(" "), 300) : undefined}
       crumbs={law ? [["Lög", "/log"], [`Lög frá ${year}`, `/log/${year}`], [law.title, `/log/${year}/${nr}`]] : undefined}
       jsonld={law ? { "@context": "https://schema.org", "@type": "Legislation", name: law.title, legislationIdentifier: `${nr}/${year}`, inLanguage: "is", url: `${SITE}/log/${year}/${nr}`, sameAs: lawUrl(year, nr) } : undefined}>
       <header class="page-head">

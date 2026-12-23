@@ -209,6 +209,9 @@ export interface LawPage {
   amends: { year: number; nr: number; title: string | null }[];
 }
 
+/** false for a year/number we know nothing about: the page still links to althingi.is, but is served as a 404 */
+export const lawKnown = (l: LawPage): boolean => l.law !== null || l.matters.length > 0 || l.amendedBy.length > 0 || l.amends.length > 0;
+
 export async function lawPage(sql: Sql, year: number, nr: number): Promise<LawPage> {
   const [matters, [law], amendedBy, amends] = await Promise.all([
     sql<{ lthing: number; cls: string; nr: number; title: string; status: string | null }[]>`

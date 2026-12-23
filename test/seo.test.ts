@@ -112,6 +112,17 @@ describe("status codes and headers", () => {
     expect(await (await get("/log/1805/1")).text()).toContain("https://www.althingi.is/lagas/");
   });
 
+  test("an amending act outside the law collection is a page, and so is its Markdown twin", async () => {
+    if (!s) return;
+    await s.sql`insert into law_amendments (year, nr, by_year, by_nr) values (1991, 34, 1996, 46)`;
+    const r = await get("/log/1996/46");
+    expect(r.status).toBe(200);
+    const md = await get(head(await r.text()).md!);
+    expect(md.status).toBe(200);
+    expect(await md.text()).toContain("34/1991");
+    expect((await get("/log/1805/1.md")).status).toBe(404);
+  });
+
   test("a database timeout is a 503 with Retry-After, any other failure a 500; neither is cached; feeds stay plain text", async () => {
     const broken = (code: string) => createApp((() => Promise.reject(Object.assign(new Error("x"), { code }))) as unknown as Sql);
     const err = console.error; console.error = () => {};

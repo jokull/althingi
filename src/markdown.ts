@@ -75,6 +75,7 @@ export function lawMd(r: R<typeof T.getLaw>, articles: { heading: string | null;
   if (l.enacted_by_matter) parts.push(`Sett með: [${esc(l.enacted_by_matter.title ?? `${l.enacted_by_matter.nr}. mál`)}](${l.enacted_by_matter.url}.md)\n`);
   if (r.matters_amending.length) parts.push("## Mál sem breyta lögunum\n", r.matters_amending.map((m) => `- [${esc(m.title)}](${m.url}.md) (${m.nr}. mál á ${m.lthing}. þingi)${m.status ? ` — ${esc(m.status)}` : ""}`).join("\n") + "\n");
   if (r.amended_by.length) parts.push("## Breytt með\n", r.amended_by.map((a) => `- [Lög nr. ${a.nr}/${a.year}](${a.url}.md)${a.title ? ` ${esc(a.title)}` : ""}${a.effective ? ` (${esc(a.effective)})` : ""}`).join("\n") + "\n");
+  if (r.amends.length) parts.push("## Lög sem þessi lög breyttu\n", r.amends.map((a) => `- [Lög nr. ${a.nr}/${a.year}](${a.url}.md)${a.title ? ` ${esc(a.title)}` : ""}`).join("\n") + "\n");
   if (articles.length) parts.push("## Texti\n", articles.map((a) => `### ${esc(a.heading ?? "")}\n\n${esc(a.text)}`).join("\n\n") + "\n");
   parts.push(`_${r.note}_\n`);
   return front({ title: l.title ?? `Lög nr. ${l.nr}/${l.year}`, url: l.url, law: l.id, althingi_url: l.althingi_url, edition: l.edition }) + parts.join("\n") + FOOTER;
