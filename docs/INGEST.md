@@ -372,6 +372,9 @@ Ask (email, Icelandic, referencing their pointer to `xmlfiles.zip`):
 - `service days` (new) backfills `vod_url` from day lists: one request per sitting day lacking vod links.
 - The sitting-day gate is `src/schedule.ts` (§5.1): no weekday rule (Saturday 19 Dec 2026 had 94 votes) and no `dagskra/thingfundur`
   pre-check (that endpoint has never been fetched, so there is no fixture to parse against).
+- `dagskra/thingfundur/` was asked once, with the owner's permission, on 2026-12-23 10:11: 200, an empty `<dagskráþingfundar>`
+  (81 bytes, no attributes). It says nothing about past or coming sitting days while no agenda is out, so the poll does not use
+  it. Whether it lists the next sitting during a session is unknown: ask again, once, on a sitting day before relying on it.
 - Weekly matter refresh (§8.7) is narrowed to matters with activity plus a monthly look at quiet open ones: 30–69 of ≈ 390
   weekly fetches had a new vote, speech or document, and 120 were answered questions (`Fyrirspurninni var svarað …`, now terminal).
 
