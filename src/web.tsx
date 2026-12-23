@@ -1,5 +1,7 @@
 // The site: Hono app factory (testable with app.request) — server.ts binds it to a port.
 import { readFileSync } from "node:fs";
+import { cardVersion, DEFAULT_CARD, defaultCard, logOnce, renderCard, type Card } from "./cards.ts";
+import { PHOTOS } from "./photos.ts";
 import { Hono, type Context } from "hono";
 import { etag } from "hono/etag";
 import { cors } from "hono/cors";
@@ -13,7 +15,7 @@ import { legacyPath, renderMd } from "./md-routes.ts";
 import { refreshPartyIds } from "./party-ids.ts";
 import { aboutMd, corpusFacts, homeJsonLd, homeMd, llmsFullTxt, llmsTxt, mcpMd, openApi, serverCard } from "./agent-docs.ts";
 import { clearWinner, findMembers, suggest } from "./suggest.ts";
-import { committeePage, composition, corpusStats, dayPage, docPage, isSpeechId, lawPage, matterExtras, matterFeed, matterPage, matterTranscript, memberPage, partiesFor, partyPage, sessionState, speechPage, topicPage } from "./queries.ts";
+import { committeePage, composition, corpusStats, dayPage, docPage, isSpeechId, lawKnown, lawPage, matterExtras, matterFeed, matterPage, matterTranscript, memberPage, partiesFor, partyPage, sessionState, speechPage, topicPage } from "./queries.ts";
 import { describeIntent, interpret, type NamedId } from "./intent.ts";
 import { readCorpusState } from "./corpus.ts";
 import { fmtDateTime, mdHref } from "./pages.tsx";
@@ -21,18 +23,34 @@ import { AgentsSection, McpPage } from "./agent-pages.tsx";
 import { KINDS, nameMatches, searchEntities, type Kind } from "./entities.ts";
 import { CommitteesIndexView, DayYearsView, DaysOfYearView, LatestSpeechesView, LawYearsView, LawsOfYearView, MembersIndexView, PartiesIndexView, SessionDocsView, SessionMattersView, SessionsIndexView, TopicsIndexView } from "./pages.tsx";
 import { committeesIndex, dayYears, daysOfYear, latestSpeeches, lawYears, lawsOfYear, membersIndex, partiesIndex, sessionDocs, sessionMatters, sessionsWith, topicsIndex } from "./indexes.ts";
-import { CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, NotFound, PartyPageView, Rows, SearchPage, SpeechPageView, type SearchView } from "./pages.tsx";
+import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, memberCard, NotFound, PhotoCreditsPage, ServerError, PartyPageView, Rows, SearchPage, speechCard, SpeechPageView, type SearchView } from "./pages.tsx";
 
 const IMMUTABLE = "public, s-maxage=31536000, stale-while-revalidate=86400, stale-if-error=604800";
 const LIVE = "public, s-maxage=300, stale-while-revalidate=3600, stale-if-error=86400";
 const SEARCHY = "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=3600";
 
+const MISSING = "public, s-maxage=60";
+// No script-src/style-src: the pages use one inline script, inline style attributes and onfocus handlers.
+const SECURITY: [string, string][] = [
+  ["Strict-Transport-Security", "max-age=31536000"], // this host only: no includeSubDomains, no preload
+  ["X-Content-Type-Options", "nosniff"],
+  ["Referrer-Policy", "strict-origin-when-cross-origin"],
+  ["X-Frame-Options", "SAMEORIGIN"],
+  ["Content-Security-Policy", "base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"],
+  ["Permissions-Policy", "camera=(), geolocation=(), microphone=()"],
+];
+
 const asset = (p: string) => readFileSync(new URL(p, import.meta.url));
 const CSS = asset("../public/app.css");
+const ICONS: [string, string][] = [["favicon.ico", "image/x-icon"], ["favicon.svg", "image/svg+xml"], ["apple-touch-icon.png", "image/png"], ["icon-192.png", "image/png"], ["icon-512.png", "image/png"], ["site.webmanifest", "application/manifest+json"]];
+const ICON = Object.fromEntries(ICONS.map(([name]) => [name, asset(`../public/${name}`)]));
 const HTMX = asset("../node_modules/htmx.org/dist/htmx.min.js");
 
-const html = (c: Context, node: Child, status: 200 | 404 = 200) =>
-  c.html("<!DOCTYPE html>" + String(node), status);
+const html = (c: Context, node: Child, status: 200 | 404 | 500 | 503 = 200) => {
+  // a 404 can become a page after the next ingest: say so, instead of leaving the TTL to the edge's default
+  if (status === 404) c.header("Cache-Control", MISSING);
+  return c.html("<!DOCTYPE html>" + String(node), status);
+};
 const num = (s: string | undefined): number | undefined => (s !== undefined && /^\d{1,9}$/.test(s) ? Number(s) : undefined);
 // Everyone is welcome to read and cite the pages; search result pages stay out of crawl indexes (infinite URL space),
 // except for user-triggered agents, which fetch on a person's behalf. robots.txt does not govern MCP clients.
@@ -61,6 +79,8 @@ export interface AppOpts { mcpRate?: RateOpts; mcpSql?: Sql }
 
 export function createApp(sql: Sql, opts: AppOpts = {}) {
   const app = new Hono();
+  // registered before etag, so a 304 and an error page carry the headers too
+  app.use("*", async (c, next) => { await next(); for (const [k, v] of SECURITY) c.res.headers.set(k, v); });
   app.use("*", etag({ weak: false }));
 
   // session state, refreshed once a minute: the latest session with data, and which sessions are complete
@@ -79,8 +99,34 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     c.header("Cache-Control", (await current()).complete.has(lthing) ? IMMUTABLE : LIVE);
   };
 
-  app.get("/app.css", (c) => c.body(CSS, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=86400" }));
+  app.get("/app.css", (c) => c.body(CSS, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": c.req.query("v") === CSS_V ? "public, max-age=31536000, immutable" : "public, max-age=86400" }));
   app.get("/htmx.min.js", (c) => c.body(HTMX, 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=86400" }));
+  for (const [name, type] of ICONS) app.get(`/${name}`, (c) => c.body(ICON[name]!, 200, { "Content-Type": type, "Cache-Control": "public, max-age=86400" }));
+
+  // ---- share cards (og:image). The version in the URL covers the text, the portrait and the design (cards.ts).
+  const YEAR = "public, max-age=31536000, immutable", SOON = "public, max-age=60";
+  app.get("/og/default.png", (c) => c.body(defaultCard().png as Uint8Array<ArrayBuffer>, 200, { "Content-Type": "image/png", "X-Card": "default", "Cache-Control": c.req.query("v") === DEFAULT_CARD.url.split("v=")[1] ? YEAR : "public, max-age=3600" }));
+  const cardRoute = async (c: Context, load: () => Promise<Card | null>) => {
+    let card: Card | null;
+    let d = defaultCard();
+    try {
+      card = await load();
+      if (!card) return c.text("fannst ekki", 404, { "Cache-Control": MISSING });
+      d = await renderCard(card);
+      // an old version (a page cached before the text or the portrait changed) gets today's card, for five minutes
+      if (!d.degraded) c.header("Cache-Control", c.req.query("v") === cardVersion(card) ? YEAR : LIVE);
+    } catch (e) { logOnce(`load ${(e as Error).message}`, `no data for ${c.req.path}, using the default card: ${(e as Error).message}`); }
+    if (d.degraded) c.header("Cache-Control", SOON);
+    return c.body(d.png as Uint8Array<ArrayBuffer>, 200, { "Content-Type": "image/png", "X-Card": d.tier });
+  };
+  app.get("/og/raedur/:file{.+\\.png}", (c) => {
+    const id = c.req.param("file").slice(0, -4);
+    return cardRoute(c, async () => { const s = isSpeechId(id) ? await speechPage(sql, id) : null; return s && speechCard(s); });
+  });
+  app.get("/og/thingmenn/:file{\\d+\\.png}", (c) => {
+    const id = num(c.req.param("file").slice(0, -4));
+    return cardRoute(c, async () => { const m = id === undefined ? null : await memberPage(sql, id); return m && memberCard(m); });
+  });
   app.get("/robots.txt", (c) => c.text(ROBOTS, 200, { "Cache-Control": "public, max-age=3600" }));
 
   // ---- agent surfaces: CORS-open read endpoints, Markdown twins, llms.txt, discovery files (docs/AGENTS.md)
@@ -104,7 +150,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   // HTML pages advertise their agent twins in a Link header too (llms.txt, MCP card, Markdown alternate)
   app.use("*", async (c, next) => {
     const path = new URL(c.req.url).pathname;
-    const alt = c.req.method === "GET" ? mdHref(path) : null;
+    let alt = c.req.method === "GET" ? mdHref(path) : null;
     // Accept: text/markdown (preferred over HTML) -> the .md twin. A redirect, not inline negotiation: the edge cache
     // does not key on Accept, so one URL must always carry one representation.
     const acc = c.req.header("accept") ?? "";
@@ -112,6 +158,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
       return c.redirect(`${alt}${new URL(c.req.url).search}`, 302);
     }
     await next();
+    if (c.res.status !== 200) alt = null; // no page, no Markdown twin
     if (c.res.headers.get("content-type")?.startsWith("text/html")) {
       c.res.headers.append("Link", `</llms.txt>; rel="help"; type="text/markdown", </mcp/server-card>; rel="service-meta"; type="application/mcp-server-card+json", </openapi.json>; rel="service-desc"${alt ? `, <${alt}>; rel="alternate"; type="text/markdown"` : ""}`);
       if (alt) c.res.headers.append("Vary", "Accept");
@@ -140,29 +187,36 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     return c.body(d.markdown, 200, { ...MD, Link: `<${SITE}${d.path}>; rel="canonical"` });
   });
 
-  // sitemaps: an index, one file per session with text (matters + speeches), members, laws, and the static pages
+  // sitemaps: an index, one file per session with text (matters, speeches, sitting days), members, laws, the static pages
+  // and the list pages under them. Left out: documents (no text here yet, only links) and lists with nothing on them.
   const XMLH = { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": LIVE };
   const urlset = (urls: { loc: string; lastmod?: string | null }[]) =>
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`;
   app.get("/sitemap.xml", async (c) => {
     const ls = await sql<{ lthing: number; last: string | null }[]>`select lthing, max(fetched_at)::date::text as last from speeches where text_state = 'done' group by 1 order by 1 desc`;
-    const maps = ["static", "members", "laws", ...ls.map((l) => String(l.lthing))];
+    const maps = ["static", "lists", "members", "laws", ...ls.map((l) => String(l.lthing))];
     return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.map((m) => `<sitemap><loc>${SITE}/sitemaps/${m}.xml</loc>${ls.find((l) => String(l.lthing) === m)?.last ? `<lastmod>${ls.find((l) => String(l.lthing) === m)!.last}</lastmod>` : ""}</sitemap>`).join("\n")}\n</sitemapindex>\n`, 200, XMLH);
   });
   app.get("/sitemaps/:name{[a-z0-9]+\\.xml}", async (c) => {
     const name = c.req.param("name").replace(/\.xml$/, "");
-    if (name === "static") return c.body(urlset(["/", "/um", "/mcp", "/llms.txt", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/raedur"].map((loc) => ({ loc }))), 200, XMLH);
+    if (name === "static") return c.body(urlset(["/", "/um", "/myndir", "/mcp", "/llms.txt", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/raedur"].map((loc) => ({ loc }))), 200, XMLH);
     if (name === "members") return c.body(urlset((await sql<{ id: number }[]>`select id from members where exists (select 1 from seats s where s.member_id = members.id) order by id`).map((m) => ({ loc: `/thingmenn/${m.id}` }))), 200, XMLH);
     if (name === "laws") return c.body(urlset((await sql<{ year: number; nr: number }[]>`select year, nr from laws_current order by year, nr`).map((l) => ({ loc: `/log/${l.year}/${l.nr}` }))), 200, XMLH);
+    if (name === "lists") {
+      const [ms, ds, ly, dy, ps, ts, cs] = await Promise.all([sessionsWith(sql, "matters"), sessionsWith(sql, "documents"), lawYears(sql), dayYears(sql),
+        partiesIndex(sql, (await current()).seatLthing), topicsIndex(sql), committeesIndex(sql)]);
+      return c.body(urlset([...ms.map((s) => `/mal/${s.lthing}`), ...ds.map((s) => `/thingskjol/${s.lthing}`), ...ly.map((y) => `/log/${y.year}`), ...dy.map((y) => `/dagar/${y.year}`),
+        ...ps.filter((p) => p.members > 0).map((p) => `/flokkar/${p.id}`), ...ts.filter((t) => t.matters > 0).map((t) => `/efni/${t.id}`), ...cs.filter((x) => x.matters > 0).map((x) => `/nefndir/${x.id}`)].map((loc) => ({ loc }))), 200, XMLH);
+    }
     const lthing = num(name);
     if (lthing === undefined) return c.text("fannst ekki", 404);
     const [ms, sp] = await Promise.all([
       sql<{ cls: string; nr: number; d: string | null }[]>`select cls, nr, detail_fetched_at::date::text d from matters where lthing = ${lthing} order by cls, nr`,
-      sql<{ id: string; d: string | null }[]>`select id, fetched_at::date::text d from speeches where lthing = ${lthing} and text_state = 'done' order by started limit 45000`,
+      sql<{ id: string; d: string | null; day: string }[]>`select id, fetched_at::date::text d, speech_date::text as day from speeches where lthing = ${lthing} and text_state = 'done' order by started limit 45000`,
     ]);
     if (!ms.length && !sp.length) return c.text("fannst ekki", 404);
     await cacheFor(c, lthing);
-    return c.body(urlset([...ms.map((m) => ({ loc: `/mal/${lthing}/${m.cls.toLowerCase()}/${m.nr}`, lastmod: m.d })), ...sp.map((x) => ({ loc: `/raedur/${x.id}`, lastmod: x.d }))]), 200, { "Content-Type": XMLH["Content-Type"] });
+    return c.body(urlset([...ms.map((m) => ({ loc: `/mal/${lthing}/${m.cls.toLowerCase()}/${m.nr}`, lastmod: m.d })), ...[...new Set(sp.map((x) => x.day))].map((d) => ({ loc: `/dagar/${d}` })), ...sp.map((x) => ({ loc: `/raedur/${x.id}`, lastmod: x.d }))]), 200, { "Content-Type": XMLH["Content-Type"] });
   });
 
   app.get("/healthz", async (c) => {
@@ -199,7 +253,9 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     return html(c, <HomePage stats={await corpusStats(sql)} lthing={st.seatLthing} parties={st.parties} agents={<AgentsSection />} jsonld={homeJsonLd(await corpusFacts(sql))} />);
   });
 
-  app.get("/um", (c) => { c.header("Cache-Control", IMMUTABLE); return html(c, <AboutPage />); });
+  app.get("/um", (c) => { c.header("Cache-Control", LIVE); return html(c, <AboutPage />); });
+
+  app.get("/myndir", (c) => { c.header("Cache-Control", LIVE); return html(c, <PhotoCreditsPage photos={[...PHOTOS.values()]} />); });
 
   // ---- search
   const readSearch = async (c: Context): Promise<{ p: SearchParams; base: string; q: string }> => {
@@ -517,7 +573,8 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     const year = num(c.req.param("year")), nr = num(c.req.param("nr"));
     if (year === undefined || nr === undefined || year < 1800 || year > 2100) return html(c, <NotFound what="Lögin fundust ekki." />, 404);
     c.header("Cache-Control", LIVE);
-    return html(c, <LawPageView l={await lawPage(sql, year, nr)} />);
+    const l = await lawPage(sql, year, nr);
+    return html(c, <LawPageView l={l} />, lawKnown(l) ? 200 : 404);
   });
 
   app.get("/thingmenn/:id", async (c) => {
@@ -547,7 +604,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     const d = date ? await dayPage(sql, date) : null;
     if (!d) return html(c, <NotFound what="Enginn þingfundur fannst þennan dag." />, 404);
     // an empty day is a 404 (no sitting), but still renders the neighbours so the page is navigable
-    if (d.total === 0) { c.header("Cache-Control", LIVE); return html(c, <DayPageView d={d} />, 404); }
+    if (d.total === 0) return html(c, <DayPageView d={d} />, 404);
     const complete = (await current()).complete;
     c.header("Cache-Control", d.groups.every((g) => complete.has(g.lthing)) ? IMMUTABLE : LIVE);
     return html(c, <DayPageView d={d} />);
@@ -597,6 +654,16 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   });
 
   app.notFound((c) => html(c, <NotFound what="Síðan fannst ekki." />, 404));
-  app.onError((e, c) => { console.error(e); return c.text("Villa kom upp. Reyndu aftur síðar.", 500); });
+  app.onError((e, c) => {
+    console.error(e);
+    c.header("Cache-Control", "no-store");
+    // a statement timeout (cold cache, busy Postgres) passes: 503 + Retry-After makes a crawler come back, not drop the page
+    const status = (e as { code?: string }).code === "57014" ? 503 : 500;
+    if (status === 503) c.header("Retry-After", "60");
+    const path = new URL(c.req.url).pathname;
+    // htmx partials, feeds and exports keep a plain body
+    if (/\.\w+$|\/atom$|^\/leit\/|^\/mcp|^\/healthz/.test(path)) return c.text("Villa kom upp. Reyndu aftur síðar.", status);
+    return html(c, <ServerError />, status);
+  });
   return app;
 }

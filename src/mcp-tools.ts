@@ -8,7 +8,7 @@ import { Lru, memo } from "./cache.ts";
 import { corpusState } from "./corpus.ts";
 import type { Sql } from "./db.ts";
 import { type ParsedQuery, parseQuery, describe } from "./explain.ts";
-import { lawPage, matterPage, memberPage, partiesFor, speechPage } from "./queries.ts";
+import { lawKnown, lawPage, matterPage, memberPage, partiesFor, speechPage } from "./queries.ts";
 import { phraseTsQuery, recallTsQuery, search } from "./search.ts";
 import { fmtTime, citation, SITE } from "./pages.tsx";
 import { FINAL_CODES, RESULT_EN, finalVoteIndex, matterOutcomes, matterStatus, partyTallies, voteResult } from "./outcomes.ts";
@@ -533,7 +533,7 @@ export async function getLaw(ctx: Ctx, a: { year?: number; nr?: number; title?: 
   let budget = 20_000;
   const picked = (want ? arts.filter((x) => x.article_id === want || x.article_id === `G${want}` || x.heading?.replace(/\s+/g, "") === `${want}.gr.`) : a.include_text ? arts : [])
     .filter((x) => (budget -= Math.min(x.text.length, 6000)) > 0 || x === arts[0]);
-  if (!l.law && !l.matters.length && !l.amendedBy.length) return { error: "law_not_found", hint: "Not in the current law collection and no matter in the corpus amends it. Check year/nr, or search by title.", year, nr };
+  if (!lawKnown(l)) return { error: "law_not_found", hint: "Not in the current law collection and no matter in the corpus amends it. Check year/nr, or search by title.", year, nr };
   return {
     law: {
       year, nr, id: `${nr}/${year}`, title: l.law?.title ?? null, chapter: l.law?.chapter ?? null, in_force: l.law?.inForce ?? null, edition: l.law?.edition ?? null,

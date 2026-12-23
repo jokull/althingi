@@ -425,7 +425,7 @@ describe("discovery surfaces", () => {
     if (!s) return;
     const idx = await (await get("/sitemap.xml")).text();
     const maps = [...idx.matchAll(/<loc>https:\/\/althingi\.solberg\.is(\/sitemaps\/[a-z0-9]+\.xml)<\/loc>/g)].map((m) => m[1]!);
-    expect(maps).toEqual(["/sitemaps/static.xml", "/sitemaps/members.xml", "/sitemaps/laws.xml", "/sitemaps/148.xml"]);
+    expect(maps).toEqual(["/sitemaps/static.xml", "/sitemaps/lists.xml", "/sitemaps/members.xml", "/sitemaps/laws.xml", "/sitemaps/148.xml"]);
     const sm = await (await get("/sitemaps/148.xml")).text();
     expect(sm).toContain(`/raedur/${s.speechId}</loc>`);
     expect(await (await get("/sitemaps/laws.xml")).text()).toContain("/log/1991/34</loc>");

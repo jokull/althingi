@@ -117,6 +117,8 @@ async function status() {
     from dump_files group by 1 order by 1`);
   console.table(await sql`select id, kind, started, finished, status, requests, files, rows from ingest_runs order by id desc limit 8`);
   log(`unresolved speakers: ${await unresolvedSpeakers(sql)}`);
+  const { coverageLine, photoCoverage } = await import("../src/photos.ts"); // only here: an ingest run needs no photos
+  log(coverageLine(await photoCoverage(sql)));
 }
 
 let status_ = "ok";

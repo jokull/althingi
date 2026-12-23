@@ -246,3 +246,9 @@ Blind judgement by a `fable` agent, 24 queries, four orders, mean rank (1 best):
 recency pulled in passing mentions. Plain was better for historic topics (stóriðja, bankahrunið).
 
 Open: one speaker can take 2–3 of 6 places, texts of reintroduced bills repeat, one-line asides rank with full speeches.
+
+## Share cards and member photos (2026-12-23)
+
+- **Locked by the owner**: the portrait card (portrait on the right 400 px, text left) for speeches and members; the initials card for speakers without a photo; the default card for every other page; favicon, touch icon and web manifest; "Uppruni og réttindi" and "Ábendingar" on `/um`; the 500 page.
+- **Photos come from Wikimedia Commons only**, under licences that allow a cropped, combined work. Portraits from althingi.is need the owner's permission.
+- **Photos live in the repo** (`assets/photos/`). The deploy copies the repo and deletes everything else, and a photo, its credit and its crop belong in one commit.

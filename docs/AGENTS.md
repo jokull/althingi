@@ -138,9 +138,12 @@ Status is empty when matter detail was never fetched (`detail_fetched: false`). 
   - `Content-Signal: search=yes, ai-input=yes`. `ai-train` is deliberately left unstated: the owner chose to stay neutral (2026-11-11), so neither yes nor no is signalled. Cloudflare's managed default is `ai-train=no`.
 - **Sitemaps:** `/sitemap.xml` was referenced but returned 404 on the live site. It is now an index over:
   - `static`;
+  - `lists` (session, year, party, topic and committee pages that have something on them);
   - `members`;
   - `laws`;
-  - one sitemap per session with text (matters plus speeches, with `lastmod`).
+  - one sitemap per session with text (matters, sitting days and speeches, `lastmod` where we know it).
+
+  Document pages are left out: they hold links and vote counts but no text yet.
 
 ## 4. Content for agents
 
@@ -161,9 +164,26 @@ Status is empty when matter detail was never fetched (`detail_fetched: false`). 
 - **Size cap:** MCP-returned Markdown (from `fetch` and `resources/read`) is capped at 60k characters, with a trailing pointer to the `.md` URL and `get_law(article=N)`, and `fetch` sets `truncated: true`. 84 laws exceed 60k characters; the largest is 404k. The HTTP `.md` routes are never cut.
 - **JSON:** `/leit.json` plus the MCP. Per-entity `.json` twins were deferred: the MCP tools already return that JSON.
 - **OpenAPI 3.1** is at `/openapi.json`, covering `/leit.json`, the feeds, the CSV exports, `/healthz`, `/llms.txt` and the `.md` routes.
-- **JSON-LD on the front page:** `WebSite` with a `SearchAction`, and a `Dataset` whose `distribution` lists the MCP endpoint, `/leit.json` and `llms.txt`, with `creditText` attribution. The existing `Person`, `Legislation` and `CreativeWork` blocks stay.
+- **JSON-LD on the front page:** `WebSite` with a `SearchAction`, and a `Dataset` whose `distribution` lists the MCP endpoint, `/leit.json` and `llms.txt`, with `creditText` attribution. The existing `Person`, `Legislation` and `CreativeWork` blocks stay, `Legislation` is also on bills (type label `Frumvarp …`), and pages below a directory carry a `BreadcrumbList`. No block has a `license`.
 - **Licence:** we attribute Alþingi and link to it, and claim no licence over its data, since none was verified. The BÍN/lemma-is credit stays as DECISIONS.md specifies.
 - **Front page:** one plain "Fyrir gervigreind" section, below the house chart. It shows the endpoint with a copy button, one line each for Claude, ChatGPT and Claude Code, and links to `/mcp`, llms.txt, the API and the `.md` twins. `/um` and the footer link to `/mcp`.
+
+**Head metadata (2026-12-23)** (`src/seo.ts`, `Layout` in `src/pages.tsx`, `test/seo.test.ts`)
+
+- Every page has its own title, Icelandic description, canonical and Open Graph tags. Every page has an `og:image` (next section).
+- `/leit` keeps `Disallow` in robots.txt and is also `noindex`. A crawler that obeys robots.txt never sees the `noindex`, so a linked search URL can still be listed as a bare URL. `Disallow` stays because it is what keeps crawlers out of an infinite URL space.
+- Speeches without text are `noindex`. A law number we know nothing about is a 404 that still links to althingi.is.
+- A Postgres statement timeout answers 503 with `Retry-After`; other failures 500. Neither is cached.
+- The Content-Security-Policy has no `script-src` or `style-src`: the pages use an inline script, `onfocus` attributes and `style` attributes.
+
+**Share cards (2026-12-23)** (`src/cards.ts`, `src/card-render.ts`, `test/cards.test.ts`; design locked by the owner)
+
+- Speech and member pages have their own card at `/og/raedur/<id>.png` and `/og/thingmenn/<id>.png`; all other pages use `/og/default.png`. The `v` in the URL is a hash of the card's text, the portrait and `DESIGN`. Bump `DESIGN` when the drawing changes.
+- An image that cannot be made steps down: portrait, initials, default. A step down is logged once and cached for a minute. The `X-Card` header says which one was served.
+- Cards are drawn by satori and resvg in a child process, one at a time, because the web process is one thread that also serves search. The process stops after a minute without work. Finished cards stay in a 32 MB memory cache; the edge keeps them for a year.
+- A party without a colour in `PARTY` gets a grey card and a log line.
+- Fonts: Source Sans 3, SIL Open Font License (`assets/fonts/OFL.txt`).
+- Portraits, their licences and upkeep: RUNBOOK, "Member photos". Credits are public at `/myndir`.
 
 ## 5. Connect instructions (as published on /mcp)
 
@@ -187,8 +207,7 @@ Status is empty when matter detail was never fetched (`detail_fetched: false`). 
 - **Smaller deferrals:**
   - per-entity `.json` twins;
   - icons in serverInfo and the server card;
-  - completions for resource-template variables;
-  - `Legislation` JSON-LD on `l`-type matter pages.
+  - completions for resource-template variables.
 - **Unknowns:**
   - What Claude.ai fetches to "detect" auth settings.
   - Whether ChatGPT probes the OAuth routes before any 401.

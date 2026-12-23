@@ -1,0 +1,2907 @@
+{
+ "_readme": [
+  "Portraits for the share cards. Members missing, or adding one? Run: bun scripts/photos.ts (rules: docs/RUNBOOK.md, \"Member photos\").",
+  "A photo is used only when \"checked\" is true: look at it with --preview, set crop x/y (0-1, as CSS object-position) and zoom (1 or more), then set it.",
+  "Unusable or doubtful: delete the .jpg and move the entry to \"dropped\" with a reason, so that --fetch does not offer it again."
+ ],
+ "photos": [
+  {
+   "memberId": 5,
+   "name": "Árni M. Mathiesen",
+   "wikidata": "http://www.wikidata.org/entity/Q252264",
+   "file": "Arni M. Mathiesen, finansminister Island, under sessioen i Kopenhamn 2006.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Arni_M._Mathiesen,_finansminister_Island,_under_sessioen_i_Kopenhamn_2006.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 736,
+   "w": 500,
+   "sha256": "8ff59fc5bb5efaca544f27bd01465d3b1db2fc88cff539fe333727b58214e8e8",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 8,
+   "name": "Halldór Ásgrímsson",
+   "wikidata": "http://www.wikidata.org/entity/Q208879",
+   "file": "Halldor.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Halldor.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "3bed09913aa7791c66f30c2aa2659f30d417d8e4825a03b5839b2a310ee81ee9",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 10,
+   "name": "Jón Kristjánsson",
+   "wikidata": "http://www.wikidata.org/entity/Q6320343",
+   "file": "Islands halsominister, Jon Kristjansson.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Islands_halsominister,_Jon_Kristjansson.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "610b55839866199301654885801e58c87feea65059241478c479a066a88ab7c7",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 13,
+   "name": "Valgerður Sverrisdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q467509",
+   "file": "Valgerdur Sverisdottir, Islands samarbets- och naringsminister.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Valgerdur_Sverisdottir,_Islands_samarbets-_och_naringsminister.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "5242ed46a33eb40e4ab3aa2cda814afc486f7b3439681fa1a0ecdc0868f00bab",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 48,
+   "name": "Ásta R. Jóhannesdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q252586",
+   "file": "Asta R. Johannesdottir talman Althingi oppnar Nordiska radets session i Reykjavik 2010.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Asta_R._Johannesdottir_talman_Althingi_oppnar_Nordiska_radets_session_i_Reykjavik_2010.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 640,
+   "w": 960,
+   "sha256": "0f6a5b1d23fb853c31a558ba02f9cdbc664451fdabbfb55d0b7d6c483be11676",
+   "crop": {
+    "x": 0.27,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 76,
+   "name": "Björn Bjarnason",
+   "wikidata": "http://www.wikidata.org/entity/Q879568",
+   "file": "Björn Bjarnason (2007).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bj%C3%B6rn_Bjarnason_(2007).jpg",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "artist": "USCG Press",
+   "credit": "Mynd: USCG Press",
+   "h": 699,
+   "w": 525,
+   "sha256": "576039e5c0b8430dafe2675b89fa9a2c528ab76a28a4b0ac83135b5c8ad6e0e4",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 106,
+   "name": "Davíð Oddsson",
+   "wikidata": "http://www.wikidata.org/entity/Q298030",
+   "file": "Davíð Oddsson 2001.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dav%C3%AD%C3%B0_Oddsson_2001.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "artist": "Christian Lambiotte / European Union, 2001",
+   "credit": "Mynd: Christian Lambiotte / European Union, 2001, CC BY 4.0",
+   "h": 860,
+   "w": 600,
+   "sha256": "c8c54b993dbd176a842fcb630cd25b739ea1f159cd92e3e64855de3e7288fe49",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 124,
+   "name": "Einar K. Guðfinnsson",
+   "wikidata": "http://www.wikidata.org/entity/Q1305893",
+   "file": "Einar Gudfinnsson fd. fiskeriminister Island. 2009-01-27.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Einar_Gudfinnsson_fd._fiskeriminister_Island._2009-01-27.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 751,
+   "w": 500,
+   "sha256": "10ad46cd4984593ebd4fc8003fcbfb46ef2a7655f55be26807f15d0976d3b364",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 162,
+   "name": "Geir H. Haarde",
+   "wikidata": "http://www.wikidata.org/entity/Q202032",
+   "file": "Islands stasminister Geir H. Haarde under presskonferens vid globaliseringsmotet i Riksgransen 2008-04-09.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Islands_stasminister_Geir_H._Haarde_under_presskonferens_vid_globaliseringsmotet_i_Riksgransen_2008-04-09.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 753,
+   "w": 500,
+   "sha256": "e2435782074c804a394656b907f592f57b6ba0788e027086d742291ba9697b75",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 264,
+   "name": "Ingibjörg Sólrún Gísladóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q262299",
+   "file": "Islands utrikesminister Ingibjorg Solrun Gisladottir vid Nordiska Radets session i Oslo. 2007-10-31. Foto- Magnus Froderberg-norden.org.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Islands_utrikesminister_Ingibjorg_Solrun_Gisladottir_vid_Nordiska_Radets_session_i_Oslo._2007-10-31._Foto-_Magnus_Froderberg-norden.org.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "6143890a65a96d4fcacb3337fbca411adfdfb4d8ffafac3c1e152c51223a03e8",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 287,
+   "name": "Jóhanna Sigurðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q57772",
+   "file": "Johanna sigurdardottir official portrait.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Johanna_sigurdardottir_official_portrait.jpg",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "artist": "Félags- og tryggingamálaráðuneytið",
+   "credit": "Mynd: Félags- og tryggingamálaráðuneytið",
+   "h": 512,
+   "w": 384,
+   "sha256": "75cea04059399b8f2e9b381e610ae9af6477b1a42c2afb28b26749c64b7ba0db",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 372,
+   "name": "Jónína Bjartmarz",
+   "wikidata": "http://www.wikidata.org/entity/Q1715069",
+   "file": "Jonina Bjartmarz, Nordiska radets vicepresident (1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jonina_Bjartmarz,_Nordiska_radets_vicepresident_(1).jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 752,
+   "w": 500,
+   "sha256": "36258faa152350e04ebbf33c6d66fe08c25c72d30a588c5ade5488f78bc40164",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 373,
+   "name": "Karl V. Matthíasson",
+   "wikidata": "http://www.wikidata.org/entity/Q13605967",
+   "file": "Formand Vestnordisk Rad, Karl V Matthiasson, vid Nordiska Radets Session i Oslo. 2007-11-01. Foto- Magnus Froderberg-norden.org.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Formand_Vestnordisk_Rad,_Karl_V_Matthiasson,_vid_Nordiska_Radets_Session_i_Oslo._2007-11-01._Foto-_Magnus_Froderberg-norden.org.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "fcd070c9828687b67e030fd6eebb8aaecf91a1cc1ad20096ecdf80adf21d84b7",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 374,
+   "name": "Katrín Fjeldsted",
+   "wikidata": "http://www.wikidata.org/entity/Q16430143",
+   "file": "Katrín Fjeldsted.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Katr%C3%ADn_Fjeldsted.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "Skrifstofa Stjórnlagaráðs; skorin til af Snaevar",
+   "credit": "Mynd: Skrifstofa Stjórnlagaráðs, CC BY 2.0",
+   "h": 785,
+   "w": 500,
+   "sha256": "67f7a63b43da1736e50128d7be53574ef8d8ebbb2e7fd04abfaf5c4e4daebc54",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 379,
+   "name": "Kjartan Ólafsson",
+   "wikidata": "http://www.wikidata.org/entity/Q13607417",
+   "file": "Kjartan Olafsson (Sj.) Island.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kjartan_Olafsson_(Sj.)_Island.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 747,
+   "w": 500,
+   "sha256": "7042cdcc0047104ee86bd90ed98aa0fa62f98350ec24a5bd61a40e189c12790b",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 396,
+   "name": "Kristján L. Möller",
+   "wikidata": "http://www.wikidata.org/entity/Q463602",
+   "file": "Jól - Kristján L. Möller samgönguráðherra.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3l_-_Kristj%C3%A1n_L._M%C3%B6ller_samg%C3%B6ngur%C3%A1%C3%B0herra.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "Örlygur Hnefill",
+   "credit": "Mynd: Örlygur Hnefill, CC BY 2.0",
+   "h": 640,
+   "w": 960,
+   "sha256": "275fe1097b114cc377830846a8a0dacd8c869460bc39911c9e70af08772f2979",
+   "crop": {
+    "x": 0.53,
+    "y": 0,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 491,
+   "name": "Rannveig Guðmundsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q7293411",
+   "file": "Rannveig Gudmundsdottir, Nordiska radets president 2005 (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Rannveig_Gudmundsdottir,_Nordiska_radets_president_2005_(3).jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 752,
+   "w": 500,
+   "sha256": "5c67dd9d43fb8a22ff03d8d12f206524450c805431b882c7ad11bedc2a25e2a7",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 501,
+   "name": "Sigríður A. Þórðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q7513164",
+   "file": "Sigridur Anna thordardottir, ordforande Islands delegation till Nordiska radet.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigridur_Anna_thordardottir,_ordforande_Islands_delegation_till_Nordiska_radet.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 747,
+   "w": 500,
+   "sha256": "63580867d1c1c8022185579c0fb8c2ab8adb91fde851d04db3a075a3ec831f3b",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 530,
+   "name": "Siv Friðleifsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q437932",
+   "file": "Siv Fridleifsdottir, Miljo- og nordisk samarbejdsminister, deltar pa mote om vastnorden, sessionen i Oslo 2003.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Siv_Fridleifsdottir,_Miljo-_og_nordisk_samarbejdsminister,_deltar_pa_mote_om_vastnorden,_sessionen_i_Oslo_2003.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Lennart Perlenhem",
+   "credit": "Mynd: Lennart Perlenhem, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "71f2722754497edf68c1e8eb3d501bb4bf9b1bbe5e5f01fb85f7dc2ba407b7a4",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 538,
+   "name": "Sólveig Pétursdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q546985",
+   "file": "Solveig Petursdottir, talman i det islandska parlamentet, talar vid sessionens oppnande.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Solveig_Petursdottir,_talman_i_det_islandska_parlamentet,_talar_vid_sessionens_oppnande.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 1440,
+   "w": 960,
+   "sha256": "0bb56c6f7e18b79971c2955a51b4aa61788eaceb5eb1e238d8504bee3d87c151",
+   "crop": {
+    "x": 0.45,
+    "y": 0.94,
+    "zoom": 1.6
+   },
+   "checked": true
+  },
+  {
+   "memberId": 557,
+   "name": "Steingrímur J. Sigfússon",
+   "wikidata": "http://www.wikidata.org/entity/Q511882",
+   "file": "Steingrímur J. Sigfússon 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Steingr%C3%ADmur_J._Sigf%C3%BAsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "12ca35c1eb41e864ddac11df0ade370a0891b02c4669f4aff17de5a37437e074",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 631,
+   "name": "Össur Skarphéðinsson",
+   "wikidata": "http://www.wikidata.org/entity/Q58123",
+   "file": "Ossur Skarphedinsson, utrikesminister Island. Nordiska radets session 2009 (1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Ossur_Skarphedinsson,_utrikesminister_Island._Nordiska_radets_session_2009_(1).jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 751,
+   "w": 500,
+   "sha256": "7fa897435b1e1f4e9c4e5f6a271bf5ea89c7c14933ac7b23ab0ae6419fad7d75",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 632,
+   "name": "Þorgerður Katrín Gunnarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q139225",
+   "file": "Þorgerður Katrín Gunnarsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9Eorger%C3%B0ur_Katr%C3%ADn_Gunnarsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "531d1a6787adb733f5759a47f1240464042fa382aba55c68b994ef11fcf1af32",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 633,
+   "name": "Þórunn Sveinbjarnardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q335921",
+   "file": "Þórunn Sveinbjarnardóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9E%C3%B3runn_Sveinbjarnard%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "a122486ecc5dc26a990c58e9e8c232dc23db98935164f559d449dfe1d4fe8912",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 647,
+   "name": "Ágúst Ólafur Ágústsson",
+   "wikidata": "http://www.wikidata.org/entity/Q5543712",
+   "file": "Ágúst Ólafur Ágústsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%81g%C3%BAst_%C3%93lafur_%C3%81g%C3%BAstsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "19422dcf4646652ca20821b9d6bd4be7e84a1c661a1c1c5c4d5adf53311a3a4e",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 649,
+   "name": "Árni Magnússon",
+   "wikidata": "http://www.wikidata.org/entity/Q8076966",
+   "file": "Islands socialminister, Arni Magnusson.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Islands_socialminister,_Arni_Magnusson.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 750,
+   "w": 500,
+   "sha256": "de8be78b07fb828c2e72771d5f6df151674ed76af7d7d443165c04bea78be9d5",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 650,
+   "name": "Birgir Ármannsson",
+   "wikidata": "http://www.wikidata.org/entity/Q865180",
+   "file": "Birgir Ármannsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Birgir_%C3%81rmannsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "1aafacc44eedfd39c4a6f0472ffdc8bb934e548caeb636b96789d124d2b33988",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 652,
+   "name": "Bjarni Benediktsson",
+   "wikidata": "http://www.wikidata.org/entity/Q879376",
+   "file": "Bjarni Benediktsson - 2023 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bjarni_Benediktsson_-_2023_(cropped).jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "artist": "Lukasz Kobus / European Union, 2023 / EC - Audiovisual Service",
+   "credit": "Mynd: Lukasz Kobus / European Union, 2023, CC BY 4.0",
+   "h": 691,
+   "w": 500,
+   "sha256": "f1201954e51aff39560810c5d55f37fa1681eb69126df6b0d01de900d70b51c3",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 653,
+   "name": "Björgvin G. Sigurðsson",
+   "wikidata": "http://www.wikidata.org/entity/Q879490",
+   "file": "Bjorgvin Gudni Sigurdsson handelsminister och nordisk samarbetsminister Island pa Nordiska radets session i Helsingfors 2008-10-27.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bjorgvin_Gudni_Sigurdsson_handelsminister_och_nordisk_samarbetsminister_Island_pa_Nordiska_radets_session_i_Helsingfors_2008-10-27.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 751,
+   "w": 500,
+   "sha256": "ed324aa9ec72ad955b23ddc516a76c017df63feb7c3dc5d0669747e3027588c6",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 656,
+   "name": "Guðlaugur Þór Þórðarson",
+   "wikidata": "http://www.wikidata.org/entity/Q1557735",
+   "file": "Guðlaugur Þór Þórðarson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0laugur_%C3%9E%C3%B3r_%C3%9E%C3%B3r%C3%B0arson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "36c603c5e4eae9ae23ab0e4cc1383e49961999b949fbcc445f28ab46536820ab",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 658,
+   "name": "Helgi Hjörvar",
+   "wikidata": "http://www.wikidata.org/entity/Q463525",
+   "file": "Helgi Hjorvar (A) Island president i Nordiska radet.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Helgi_Hjorvar_(A)_Island_president_i_Nordiska_radet.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 751,
+   "w": 500,
+   "sha256": "fd362755a9c6ef220b2a73f3d346a2af93caa26c9d2a27124fa687786c2e5bf4",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 664,
+   "name": "Sigurjón Þórðarson",
+   "wikidata": "http://www.wikidata.org/entity/Q1480281",
+   "file": "Sigurjón Þórðarson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigurj%C3%B3n_%C3%9E%C3%B3r%C3%B0arson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "7b87b1ba1573c557b8a7c8141876cab80447023eaf73a2f4c0f7f8561bd5294f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 678,
+   "name": "Árni Páll Árnason",
+   "wikidata": "http://www.wikidata.org/entity/Q252271",
+   "file": "Arni-pall-arnason-4.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Arni-pall-arnason-4.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg/norden.org",
+   "credit": "Mynd: Magnus Fröderberg/norden.org, CC BY 2.5 dk",
+   "h": 705,
+   "w": 500,
+   "sha256": "7999b927fff1573139f6efdc8ef6e591dfffeabb966cebd92d35042261a3e125",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 683,
+   "name": "Guðbjartur Hannesson",
+   "wikidata": "http://www.wikidata.org/entity/Q1557723",
+   "file": "Gudbjartur Hannesson jamstalldhetsminister Island.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gudbjartur_Hannesson_jamstalldhetsminister_Island.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 752,
+   "w": 500,
+   "sha256": "f1c7af807dd766b40841465217d65637922ee8e7ae6f859563652b8867c9bb26",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 687,
+   "name": "Illugi Gunnarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q1658872",
+   "file": "Nordiska radets nyvalda vice president Illugi Gunnarsson.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Nordiska_radets_nyvalda_vice_president_Illugi_Gunnarsson.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Magnus Fröderberg",
+   "credit": "Mynd: Magnus Fröderberg, CC BY 2.5 dk",
+   "h": 1284,
+   "w": 960,
+   "sha256": "aebfdd32fbf533eb728b715461ae6c1443b767493d7a89351fa3ec55518614d3",
+   "crop": {
+    "x": 0.42,
+    "y": 0.09,
+    "zoom": 1.7
+   },
+   "checked": true
+  },
+  {
+   "memberId": 688,
+   "name": "Jón Gunnarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q1715048",
+   "file": "Jón Gunnarsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3n_Gunnarsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "46dde17f590bcc22fc7d1a5918f77ebb27358df95224031a55dfc839c57b0ac0",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 690,
+   "name": "Katrín Jakobsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q467464",
+   "file": "Katrín Jakobsdóttir (24539871465) (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Katr%C3%ADn_Jakobsd%C3%B3ttir_(24539871465)_(cropped).jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "NordForsk / Kim Wendt",
+   "credit": "Mynd: Kim Wendt / NordForsk, CC BY 2.0",
+   "h": 667,
+   "w": 500,
+   "sha256": "9bd521906ba13ad48732b8fb48e3dbed3acc8135e88d74277f12010b33a93c70",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 691,
+   "name": "Kristján Þór Júlíusson",
+   "wikidata": "http://www.wikidata.org/entity/Q1789402",
+   "file": "Kristján Þór Júlíusson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kristj%C3%A1n_%C3%9E%C3%B3r_J%C3%BAl%C3%ADusson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "3dfe4b0d17610981ddbbde839913114a2ba53b1621573bff8f292673673b6774",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 703,
+   "name": "Eygló Harðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q1385796",
+   "file": "Eygló Harðardóttir - 60 års Nordisk Arbejdsmarked - norden.org.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Eygl%C3%B3_Har%C3%B0ard%C3%B3ttir_-_60_%C3%A5rs_Nordisk_Arbejdsmarked_-_norden.org.jpg",
+   "licence": "CC BY 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+   "artist": "Hörður Ásbjörnsson",
+   "credit": "Mynd: Hörður Ásbjörnsson, CC BY 2.5",
+   "h": 872,
+   "w": 960,
+   "sha256": "a89f4fc93fa20314427559ec222ec3ef0ef03d3ce3c197161be0bca26c9c9f6e",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 707,
+   "name": "Ásmundur Einar Daðason",
+   "wikidata": "http://www.wikidata.org/entity/Q252565",
+   "file": "Ásmundur Einar Daðason 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%81smundur_Einar_Da%C3%B0ason_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "5635a2cbe9ad4cb745d740a021879721587284ae8095e0c265a73e1cee86b810",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 714,
+   "name": "Lilja Rafney Magnúsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q539467",
+   "file": "Lilja Rafney Magnúsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Lilja_Rafney_Magn%C3%BAsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi (photographer unspecified)",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "5182c9966d474380f4e6737a29373bb0a32190468cc8586ae8943c7e6c0cf2f3",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 715,
+   "name": "Ólína Kjerúlf Þorvarðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q293062",
+   "file": "Olina Thorvardardottir, Island, Nordiska radets session i Stockholm 2009.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Olina_Thorvardardottir,_Island,_Nordiska_radets_session_i_Stockholm_2009.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 639,
+   "w": 960,
+   "sha256": "3cc829efd436bcd1bfc87db194f6f741d8918d8930c97deed90c0e16b4f27ee5",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 717,
+   "name": "Sigmundur Ernir Rúnarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q2285056",
+   "file": "Sigmundur Ernir Rúnarsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigmundur_Ernir_R%C3%BAnarsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "7e046c38381875b54dfd6cae508d874006dddcb2d934ce69ea6a3b6c0985c648",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 719,
+   "name": "Oddný G. Harðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q437989",
+   "file": "Oddný G Harðardóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Oddn%C3%BD_G_Har%C3%B0ard%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "1892465d03a61ccf4bfd98f4a989fc7a76486619dc25fa27ef867f6f67fafb7d",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 721,
+   "name": "Unnur Brá Konráðsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q950297",
+   "file": "Unnur Brá Konráðsdóttir, 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Unnur_Br%C3%A1_Konr%C3%A1%C3%B0sd%C3%B3ttir,_2016.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson",
+   "h": 692,
+   "w": 500,
+   "sha256": "7754c7e7c020a7d873765d1fa932bb46998acea2f3fe92fade11d790e952ecb3",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 722,
+   "name": "Gunnar Bragi Sveinsson",
+   "wikidata": "http://www.wikidata.org/entity/Q5618945",
+   "file": "Gunnar Bragi Sveinsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gunnar_Bragi_Sveinsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "df2eeff44b7e11ace54fd95eb552fd1769d2ed69c23e43bb63b037fe73fa85a0",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 726,
+   "name": "Sigurður Ingi Jóhannsson",
+   "wikidata": "http://www.wikidata.org/entity/Q201075",
+   "file": "Sigurður Ingi Jóhannsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigur%C3%B0ur_Ingi_J%C3%B3hannsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi (no photographer credited)",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "bb41cf75891d18a5b5bc5daf2586e4ff4708a0805c63f7da049335b472b9942e",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 727,
+   "name": "Guðfríður Lilja Grétarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q539484",
+   "file": "Gudfridur Lilja Gretarsdottir fran Island. Nordiska radets sessionen i Stockholm 2009.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gudfridur_Lilja_Gretarsdottir_fran_Island._Nordiska_radets_sessionen_i_Stockholm_2009.jpg",
+   "licence": "CC BY 2.5 dk",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/dk/deed.en",
+   "artist": "Johannes Jansson",
+   "credit": "Mynd: Johannes Jansson, CC BY 2.5 dk",
+   "h": 748,
+   "w": 960,
+   "sha256": "7e7076634a5d324aa12f02d38fbba274c9b4e1af9723d10865b599721ec4b146",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 728,
+   "name": "Birgitta Jónsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q144270",
+   "file": "Praha, PiCe, Birgitta Jónsdóttir.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Praha,_PiCe,_Birgitta_J%C3%B3nsd%C3%B3ttir.jpg",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "artist": "Aktron (Wikimedia Commons)",
+   "credit": "Mynd: Aktron / Wikimedia Commons, CC BY 3.0",
+   "h": 1407,
+   "w": 960,
+   "sha256": "1b5cd68da1c2e7d8cb2866f6d8a05a2e7f4ab5babc03fbea5a2ca335a1dfa86d",
+   "crop": {
+    "x": 0.62,
+    "y": 0.13,
+    "zoom": 1.6
+   },
+   "checked": true
+  },
+  {
+   "memberId": 729,
+   "name": "Sigmundur Davíð Gunnlaugsson",
+   "wikidata": "http://www.wikidata.org/entity/Q463588",
+   "file": "Sigmundur Davíð Gunnlaugsson 2026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigmundur_Dav%C3%AD%C3%B0_Gunnlaugsson_2026.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi (photographer unspecified)",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "4776c56920cfc86f72b55f846808d60c0f54cf6eaa4cca33ff57db410945fec7",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 730,
+   "name": "Svandís Svavarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q438056",
+   "file": "Svandís Svavarsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Svand%C3%ADs_Svavarsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "c2c02b5debc5de958d08e65a8125aa669b2ac371251145a44e971705b973e6de",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 999,
+   "name": "Óli Björn Kárason",
+   "wikidata": "http://www.wikidata.org/entity/Q31749123",
+   "file": "Óli Björn Kárason 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%93li_Bj%C3%B6rn_K%C3%A1rason_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "c9fb939d28b74c2b11b32b2ffd440e575ece529917d197dbb5ea8aac9dfe28d7",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1001,
+   "name": "Ólafur Þór Gunnarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q55768494",
+   "file": "Ólafur Þór Gunnarsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%93lafur_%C3%9E%C3%B3r_Gunnarsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "080984c1a4d58d3d0e8bde4d755b4df8b494feb75f8c3eda52c363ec81e0ab0f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1004,
+   "name": "Arna Lára Jónsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q120609631",
+   "file": "Arna Lára Jónsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Arna_L%C3%A1ra_J%C3%B3nsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bjarki S",
+   "credit": "Mynd: Bjarki S / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "a489c6b9564da9aa83aba1641d2ef2773ca78863d454b706acd93805fd1d0983",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1012,
+   "name": "Bjarkey Gunnarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q15622449",
+   "file": "Bjarkey Olsen Gunnarsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bjarkey_Olsen_Gunnarsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "1db1bedf1a904b39edcf27843a39ca580a1f68093c5ab543f581dabc9b924bce",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1018,
+   "name": "Sigríður Á. Andersen",
+   "wikidata": "http://www.wikidata.org/entity/Q23059628",
+   "file": "Sigríður Á. Andersen 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigr%C3%AD%C3%B0ur_%C3%81._Andersen_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "1049c5d082844e0bf8bc5f2c560aff13f74de6371e2eada6fc9de97add349ed6",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1019,
+   "name": "Rósa Guðbjartsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q85971938",
+   "file": "Rósa Guðbjartsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:R%C3%B3sa_Gu%C3%B0bjartsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "8bb400867cce705b49e25ea9da01e88c3c8d531f76ed6db5576932c21a7d572c",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1031,
+   "name": "Steinunn Þóra Árnadóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q15214902",
+   "file": "Steinunn Þóra Árnadóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Steinunn_%C3%9E%C3%B3ra_%C3%81rnad%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "2226c64e34601466777e34db1dca97b3c6f7d9e03777a96f1f780998e97d3277",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1039,
+   "name": "Bryndís Haraldsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q28927547",
+   "file": "Bryndís Haraldsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Brynd%C3%ADs_Haraldsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "d9368364af4dab904d85d38ae47d075bc58959042cb00d8b1995b00030ca58c3",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1114,
+   "name": "Jakob Frímann Magnússon",
+   "wikidata": "http://www.wikidata.org/entity/Q6125262",
+   "file": "Jakob Frímann Magnússon 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jakob_Fr%C3%ADmann_Magn%C3%BAsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "27dccf1399a6ffbe7722af3aa521c1d6c1576bb44a078c5af7232b545f2473ef",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1128,
+   "name": "Logi Einarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q27901964",
+   "file": "Logi Einarsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Logi_Einarsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "d04f29656f1a944db6c98882bc955c75a46923fde5bf41c8b7b983d12a084002",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1129,
+   "name": "Birgir Þórarinsson",
+   "wikidata": "http://www.wikidata.org/entity/Q55768548",
+   "file": "Birgir Þórarinsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Birgir_%C3%9E%C3%B3rarinsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "e3b28ff01da65903571e6e7a761b21c65ed170b597b14b867b63fc820c24d2a6",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1157,
+   "name": "Ásmundur Friðriksson",
+   "wikidata": "http://www.wikidata.org/entity/Q15622430",
+   "file": "Ásmundur Friðriksson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%81smundur_Fri%C3%B0riksson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "563d008601e0eb4a3f854d9b578ae99fc4758b504060f4a92dee8c0a2c72e5ee",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1158,
+   "name": "Björt Ólafsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q12395898",
+   "file": "Björt Ólafsdóttir 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bj%C3%B6rt_%C3%93lafsd%C3%B3ttir_2016.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson fyrir Alþingi",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "9857529b2aecb0ae4e9f2934bfdfd4b01f95b3cf827ab863602229f36772468e",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1160,
+   "name": "Brynjar Níelsson",
+   "wikidata": "http://www.wikidata.org/entity/Q15630813",
+   "file": "Brynjar Níelsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Brynjar_N%C3%ADelsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "8e1c24b0554b44ffe8b2f758e1b50add4912c2d861dd5771cd5bd8c1797d870c",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1161,
+   "name": "Elsa Lára Arnardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q15632998",
+   "file": "Elsa Lára Arnardóttir (30395126172).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Elsa_L%C3%A1ra_Arnard%C3%B3ttir_(30395126172).jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "Framsókn",
+   "credit": "Mynd: Framsókn, CC BY 2.0",
+   "h": 640,
+   "w": 960,
+   "sha256": "b015cb8133a5f83df1ff476481e6acb90bbb5a7e340ba26c679a27e1c595bf3b",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1164,
+   "name": "Haraldur Benediktsson",
+   "wikidata": "http://www.wikidata.org/entity/Q15730617",
+   "file": "Haraldur Benediktson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Haraldur_Benediktson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "9b83d789a46ad15521434f6b0d23f0d1722447f5be84bd11c5b673fa2a576c6f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1166,
+   "name": "Helgi Hrafn Gunnarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q13422896",
+   "file": "Helgi Hrafn Gunnarsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Helgi_Hrafn_Gunnarsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "687f2c81581c3894d96fe34d40aa494826a3e26b0e4dfab19cc8bd091599497a",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1168,
+   "name": "Jón Þór Ólafsson",
+   "wikidata": "http://www.wikidata.org/entity/Q13370916",
+   "file": "Jón Þór Ólafsson 2014-04-02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3n_%C3%9E%C3%B3r_%C3%93lafsson_2014-04-02.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "artist": "Svavar Kjarrval",
+   "credit": "Mynd: Svavar Kjarrval",
+   "h": 1280,
+   "w": 960,
+   "sha256": "2487f91191d561ddb8c2816edceda6d5903a9f7e5e2fc0bd1ca6a8f794e0048a",
+   "crop": {
+    "x": 0.525,
+    "y": 0.24,
+    "zoom": 1.6
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1170,
+   "name": "Líneik Anna Sævarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q16421281",
+   "file": "Líneik Anna Sævarsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:L%C3%ADneik_Anna_S%C3%A6varsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "2f33d21dc644f31cc0827507ad8665d491b98cffda320e43e948b31197e41798",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1171,
+   "name": "Óttarr Proppé",
+   "wikidata": "http://www.wikidata.org/entity/Q16420871",
+   "file": "Óttarr Proppé 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%93ttarr_Propp%C3%A9_2016.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson fyrir Alþingi",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "3fa0d2019a5e80d5cc57868c80c8d8f15aa4c0064e68822139d2a1d0b107cc94",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1176,
+   "name": "Vilhjálmur Árnason",
+   "wikidata": "http://www.wikidata.org/entity/Q16430083",
+   "file": "Vilhjálmur Árnason 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Vilhj%C3%A1lmur_%C3%81rnason_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "39f285494477d6d288a0f883b35e26f97e833359b779e4f3fbd1787e459719f8",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1178,
+   "name": "Willum Þór Þórsson",
+   "wikidata": "http://www.wikidata.org/entity/Q3481103",
+   "file": "Willum Þór Þórsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Willum_%C3%9E%C3%B3r_%C3%9E%C3%B3rsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "b70ca86dc897fcb0f35680e5ba6a331981855d7e03fe11b2533639f75dc258de",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1179,
+   "name": "Þorsteinn B Sæmundsson",
+   "wikidata": "http://www.wikidata.org/entity/Q16421718",
+   "file": "Þorsteinn Sæmundsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9Eorsteinn_S%C3%A6mundsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "e30bf7661cf640d837f3c39ee301bcd82835eea04973785a60c8a7e1ea44d62c",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1180,
+   "name": "Þórunn Egilsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q15109949",
+   "file": "Þórunn Egilsdóttir, 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9E%C3%B3runn_Egilsd%C3%B3ttir,_2016.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "artist": "Gummi Thor",
+   "credit": "Mynd: Gummi Thor, CC BY 2.0",
+   "h": 750,
+   "w": 500,
+   "sha256": "aca7c2c80f58470f16382a2668117a065ef8e41aee3f7def6c83fcbf54261bbe",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1183,
+   "name": "Rósa Björk Brynjólfsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q14894348",
+   "file": "Rósa Björk Brynjólfsdóttir 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:R%C3%B3sa_Bj%C3%B6rk_Brynj%C3%B3lfsd%C3%B3ttir_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "b1a871bdeca28f7a90632137da3bb586607cdbcd67df1988a41fdb7158917e0f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1203,
+   "name": "Sigurður Páll Jónsson",
+   "wikidata": "http://www.wikidata.org/entity/Q55768344",
+   "file": "Sigurður Páll Jónsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigur%C3%B0ur_P%C3%A1ll_J%C3%B3nsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "fa934347ad5f648d0176258bf6ab3b274ca6317d09d535bd74342d4c972214fd",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1215,
+   "name": "Björn Leví Gunnarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q28056970",
+   "file": "Björn Leví Gunnarsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bj%C3%B6rn_Lev%C3%AD_Gunnarsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "ef19eafbd4b449662afb0c0f7a599085e6d82f63a3c8b2cc58234acab7c76892",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1218,
+   "name": "Halldóra Mogensen",
+   "wikidata": "http://www.wikidata.org/entity/Q31749120",
+   "file": "Halldóra Mogensen 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Halld%C3%B3ra_Mogensen_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "e46e3e72a8ded6b50721f344926585ef5a10cfec7a7f83d003999c22802e1823",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1244,
+   "name": "Lilja Alfreðsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q23753778",
+   "file": "Lilja Alfreðsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Lilja_Alfre%C3%B0sd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "10bfbc96a9d2cd32ef4d0f9ba19f5b912f8d38a87021adeee979ed5ae4ff9e81",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1248,
+   "name": "Benedikt Jóhannesson",
+   "wikidata": "http://www.wikidata.org/entity/Q24884989",
+   "file": "Benedikt Jóhannesson 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Benedikt_J%C3%B3hannesson_2016.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson fyrir Alþingi",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "72a40ffc7d508515098630a26dc8cdd75bdab2f80306369546888701ee43a919",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1249,
+   "name": "Ari Trausti Guðmundsson",
+   "wikidata": "http://www.wikidata.org/entity/Q653949",
+   "file": "Ari Trausti Guðmundsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Ari_Trausti_Gu%C3%B0mundsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "9833c2f72f7794651509447d59da551798f3c1c9085c0981ebb0091966064653",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1250,
+   "name": "Jón Steindór Valdimarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q31749126",
+   "file": "Jón Steindór Valdimarsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3n_Steind%C3%B3r_Valdimarsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "c1917dc678073f9f5bdd7dfb9ea92d3d4a68bc6020d665b5949880e595468b77",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1252,
+   "name": "Þórdís Kolbrún Reykfjörð Gylfadóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q28734624",
+   "file": "Þórdís Kolbrún Reykfjörð Gylfadóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9E%C3%B3rd%C3%ADs_Kolbr%C3%BAn_Reykfj%C3%B6r%C3%B0_Gylfad%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "7dd538d8c53243baef76a5008e30203d09672afb475a90f6b40922f63a00ccb3",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1253,
+   "name": "Eva Pandora Baldursdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q30053077",
+   "file": "Eva Pandora Baldursdóttir 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Eva_Pandora_Baldursd%C3%B3ttir_2016.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson fyrir Alþingi",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "4051a865e5af3ab20410e46bc13f4bfdd91dd6e4fed0cf51f87e064c0e93ee45",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1254,
+   "name": "Þorsteinn Víglundsson",
+   "wikidata": "http://www.wikidata.org/entity/Q28659343",
+   "file": "Þorsteinn Víglundsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9Eorsteinn_V%C3%ADglundsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "5f86ce15904cd84dce93ba1efc49dd4c05d37c8e58da0d6169f580d94ffaee13",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1255,
+   "name": "Njáll Trausti Friðbertsson",
+   "wikidata": "http://www.wikidata.org/entity/Q31749109",
+   "file": "Njáll Trausti Friðbertsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Nj%C3%A1ll_Trausti_Fri%C3%B0bertsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "66209b2df5fc920a78de6f25fffba94650d7b750fb4c1ac05d2fe709deda83cb",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1256,
+   "name": "Teitur Björn Einarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q31749117",
+   "file": "Teitur Björn Einarsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Teitur_Bj%C3%B6rn_Einarsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 700,
+   "w": 500,
+   "sha256": "6d5d45b4b677b9ff484decc1613fd0689ab52b76f8a72177ac94367de9460526",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1257,
+   "name": "Guðjón S. Brjánsson",
+   "wikidata": "http://www.wikidata.org/entity/Q31749122",
+   "file": "Guðjón S. Brjánsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0j%C3%B3n_S._Brj%C3%A1nsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "8a794317c910ccf2358c700f3fdd290fb1c31946ae22ec27a28e696e86ee748b",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1261,
+   "name": "Áslaug Arna Sigurbjörnsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q27988721",
+   "file": "Áslaug Arna Sigurbjörnsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%81slaug_Arna_Sigurbj%C3%B6rnsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "07cc3623ed2402774486a6fca1dcf673fc27603129adb4c84aeb68e809145d57",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1265,
+   "name": "Kolbeinn Óttarsson Proppé",
+   "wikidata": "http://www.wikidata.org/entity/Q31749113",
+   "file": "Kolbeinn Óttarsson Proppé.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kolbeinn_%C3%93ttarsson_Propp%C3%A9.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "5846591fb1e84a95c1d20a79c66b870d9cdfc9193a845801529158f395d5c01a",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1266,
+   "name": "Páll Magnússon",
+   "wikidata": "http://www.wikidata.org/entity/Q7264053",
+   "file": "Páll Magnússon 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:P%C3%A1ll_Magn%C3%BAsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "e72845c71cc8488541fc62381f2da257323cfdcca4b18ae72971025133d55937",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1268,
+   "name": "Smári McCarthy",
+   "wikidata": "http://www.wikidata.org/entity/Q4269093",
+   "file": "Smári McCarthy 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sm%C3%A1ri_McCarthy_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "ddd0c9a4e48ac5d543ea948ef3fb723ee8e5d33f1097250d574c60b9607a6236",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1270,
+   "name": "Þórhildur Sunna Ævarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q27956749",
+   "file": "Þórhildur Sunna Ævarsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9E%C3%B3rhildur_Sunna_%C3%86varsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "4a0cc7d239cf610de059bccc7607acde50dbe93cc0103615aca7f56499fa5f0d",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1276,
+   "name": "Hanna Katrín Friðriksson",
+   "wikidata": "http://www.wikidata.org/entity/Q31749114",
+   "file": "Hanna Katrín Friðriksson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Hanna_Katr%C3%ADn_Fri%C3%B0riksson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "5319db1c9720bbbcd3b9c4d6817498580aafbe1c550fb5655e4c1228caf5b74d",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1279,
+   "name": "Hildur Sverrisdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q108881942",
+   "file": "Hildur Sverrisdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Hildur_Sverrisd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "602bcd3d3cdf4d1febc4bac7f338923aed3577f7e42f87331c72996c34cdf653",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1296,
+   "name": "Bjarni Jónsson",
+   "wikidata": "http://www.wikidata.org/entity/Q108881953",
+   "file": "Bjarni Jónsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bjarni_J%C3%B3nsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "4cf89d7369df14e2c98a2a0f75f1a3dd466f92e619d3f41f9346457aa9924e17",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1324,
+   "name": "Albertína Friðbjörg Elíasdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q47481614",
+   "file": "Albertína Friðbjörg Elíasdóttir 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Albert%C3%ADna_Fri%C3%B0bj%C3%B6rg_El%C3%ADasd%C3%B3ttir_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "ae5552ea1836582e966522fccd972c469ea030446db6587cdd149e7569a6c96a",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1326,
+   "name": "Anna Kolbrún Árnadóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q51846354",
+   "file": "Anna Kolbrún Árnadóttir 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Anna_Kolbr%C3%BAn_%C3%81rnad%C3%B3ttir_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "6b26e5c445fa17ba49bfd765fa6841a6b9a330f8768135becdcb1a61e3e5a146",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1327,
+   "name": "Bergþór Ólason",
+   "wikidata": "http://www.wikidata.org/entity/Q55768528",
+   "file": "Bergþór Ólason 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Berg%C3%BE%C3%B3r_%C3%93lason_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "024778af0cf9db9743a3769f8417ca2a970303e40d577147e95ea1813fa20f52",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1328,
+   "name": "Guðmundur Andri Thorsson",
+   "wikidata": "http://www.wikidata.org/entity/Q5623167",
+   "file": "Guðmundur Andri Thorsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0mundur_Andri_Thorsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "4f9601829f23c340222060ee5bd7bee31eb39170d39a53cfaeaf87cfb538f17a",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1329,
+   "name": "Guðmundur Ingi Kristinsson",
+   "wikidata": "http://www.wikidata.org/entity/Q85970033",
+   "file": "Guðmundur Ingi Kristinsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0mundur_Ingi_Kristinsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "0151cf1103c078fa89876433ec2f98e1e8d6761eb2c2d2dd680e95d1249982c8",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1330,
+   "name": "Halla Signý Kristjánsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q51536993",
+   "file": "Halla Signý Kristjánsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Halla_Sign%C3%BD_Kristj%C3%A1nsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "f8d75dbfd2fca51299f30e9d9b232ccf9205fa0b7f939b54bd7938709e36d22f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1331,
+   "name": "Helga Vala Helgadóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q59399730",
+   "file": "Helga Vala Helgadóttir 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Helga_Vala_Helgad%C3%B3ttir_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "ff7b92c9ffe44b13a8885d759477f6b457f81e35ed67e9a922c05626c5467372",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1332,
+   "name": "Inga Sæland",
+   "wikidata": "http://www.wikidata.org/entity/Q42666551",
+   "file": "Inga Sæland 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Inga_S%C3%A6land_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "9d591cacdb94567d2139edd7a14dc66066c281b3ef48989511d475393dd99a87",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1333,
+   "name": "Karl Gauti Hjaltason",
+   "wikidata": "http://www.wikidata.org/entity/Q55768509",
+   "file": "Karl Gauti Hjaltason 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Karl_Gauti_Hjaltason_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "e6dca87c2783174e1c9c0833646f23159981362ff4dfaac0c9bbe2fe7e04142d",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1334,
+   "name": "Ólafur Ísleifsson",
+   "wikidata": "http://www.wikidata.org/entity/Q55768517",
+   "file": "Ólafur Ísleifsson 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%93lafur_%C3%8Dsleifsson_2017.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "c50451b2a7b011ae86d0697f9b1366a5fe3efc31ecd40599318e38fdb83d5498",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1335,
+   "name": "Guðmundur Ingi Guðbrandsson",
+   "wikidata": "http://www.wikidata.org/entity/Q44216756",
+   "file": "Guðmundur Ingi Guðbrandsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0mundur_Ingi_Gu%C3%B0brandsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "3d6b84c9b00151b526da41cef434ba5b6c3ea1a8bf611f8489ad5be7443b7a91",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1345,
+   "name": "Þórarinn Ingi Pétursson",
+   "wikidata": "http://www.wikidata.org/entity/Q108510678",
+   "file": "Þórarinn Ingi Pétursson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9E%C3%B3rarinn_Ingi_P%C3%A9tursson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "968c5a0d10dadb937a8b438a3b8e3a24096cf5332e55a2cc7bcc06c375e05881",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1349,
+   "name": "Stefán Vagn Stefánsson",
+   "wikidata": "http://www.wikidata.org/entity/Q16427250",
+   "file": "Stefán Vagn Stefánsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Stef%C3%A1n_Vagn_Stef%C3%A1nsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "2c13989174cd4ab36f11942210105c36012751577094bec336e86d813c1fa585",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1370,
+   "name": "Lilja Rannveig Sigurgeirsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q108881950",
+   "file": "Lilja Rannveig Sigurgeirsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Lilja_Rannveig_Sigurgeirsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "a3aac3f704e10f551e4db2b18c25453b63a178d7427dd45e09a99c493dce2101",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1383,
+   "name": "Nanna Margrét Gunnlaugsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q131421990",
+   "file": "Nanna Margrét Gunnlaugsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Nanna_Margr%C3%A9t_Gunnlaugsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "66159738d0de646054910bce3b737d0656a8662f57ad48a3dc1804aac6956af8",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1387,
+   "name": "Þorbjörg Sigríður Gunnlaugsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q97260119",
+   "file": "Þorbjörg Sigríður Gunnlaugsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9Eorbj%C3%B6rg_Sigr%C3%AD%C3%B0ur_Gunnlaugsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "04dd59c69154e2fcded12b7e98decb67a075a82ca30dc89bbfd5acd0b007fe60",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1410,
+   "name": "Ingibjörg Isaksen",
+   "wikidata": "http://www.wikidata.org/entity/Q108856310",
+   "file": "Ingibjörg Isaksen 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Ingibj%C3%B6rg_Isaksen_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "c3decc065d15769bab84d6f1573123bd5a9d4523435069ea4eafae6799034330",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1412,
+   "name": "Jódís Skúladóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q108881957",
+   "file": "Jódís Skúladóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3d%C3%ADs_Sk%C3%BAlad%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "f6e41d7115098f17412a2ff1bc0d11effa269f1d01772aae23893ae234ccbe3d",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1413,
+   "name": "Eyjólfur Ármannsson",
+   "wikidata": "http://www.wikidata.org/entity/Q108856354",
+   "file": "Eyjólfur Ármannsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Eyj%C3%B3lfur_%C3%81rmannsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "792839e0c9c7d26c9a50242010e9bd4161b651e54d2efa22c78dd380f1fd08e2",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1414,
+   "name": "Diljá Mist Einarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q106713472",
+   "file": "Diljá Mist Einarsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dilj%C3%A1_Mist_Einarsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "4b927afbd0c0f7e9ab90921c401d92832aeff96fb811558a2fb13eeeaaea0faf",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1415,
+   "name": "Tómas A. Tómasson",
+   "wikidata": "http://www.wikidata.org/entity/Q16429256",
+   "file": "Tómas A Tómasson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:T%C3%B3mas_A_T%C3%B3masson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "1a416cf2f3454217c4da82eccdb9220f25901f7055c0ef66b191479b88038907",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1416,
+   "name": "Jóhann Páll Jóhannsson",
+   "wikidata": "http://www.wikidata.org/entity/Q108881945",
+   "file": "Jóhann Páll Jóhannsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3hann_P%C3%A1ll_J%C3%B3hannsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "287534e7dc3e5870580aa8c4e184de7a14ca64da486c3bd924865edbd5e1fe21",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1420,
+   "name": "Ásthildur Lóa Þórsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q108856355",
+   "file": "Ásthildur Lóa Þórsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%81sthildur_L%C3%B3a_%C3%9E%C3%B3rsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "3227d48b47b2e413fea00d36f848a0c4c8b009b98c39e97001f0061754953b3f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1422,
+   "name": "Guðbrandur Einarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q108856352",
+   "file": "Guðbrandur Einarsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0brandur_Einarsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "ac8a12aa121da8cdb722ba665f768a99c006fcf6598ef2e5708687deeecd81df",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1423,
+   "name": "Ágúst Bjarni Garðarsson",
+   "wikidata": "http://www.wikidata.org/entity/Q108881947",
+   "file": "Ágúst Bjarni Garðarsson 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%81g%C3%BAst_Bjarni_Gar%C3%B0arsson_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "288920d8b735782849801eb49e95095581c494250829cb15387a197df7614fb6",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1424,
+   "name": "Sigmar Guðmundsson",
+   "wikidata": "http://www.wikidata.org/entity/Q15838819",
+   "file": "Sigmar Guðmundsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sigmar_Gu%C3%B0mundsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "b31cd229e1a65a76d3073e7ffc21cf1a75ebc4aeed345ded7a946d464f95624f",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1439,
+   "name": "Dagbjört Hákonardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q122460786",
+   "file": "Dagbjört Hákonardóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dagbj%C3%B6rt_H%C3%A1konard%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bjarki S",
+   "credit": "Mynd: Bjarki S / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "c0b9b07c24e1b8d01de58b95e52b9cd517d00943917efbbcdf1bf085e2a13d32",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1440,
+   "name": "Eva Dögg Davíðsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q127784044",
+   "file": "Eva Dögg Davíðsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Eva_D%C3%B6gg_Dav%C3%AD%C3%B0sd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 691,
+   "w": 500,
+   "sha256": "080e8d766d9eb745e932f133aa587aa844e3287cc40d2173d01e82ca15bcbb43",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1442,
+   "name": "Lenya Rún Taha Karim",
+   "wikidata": "http://www.wikidata.org/entity/Q108698316",
+   "file": "Lenya Rún Taha Karim.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Lenya_R%C3%BAn_Taha_Karim.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "a8833d0ef83b67be606f5fb08bf4ffc27ad3e9cad1439d29a7ee4ce544ee3680",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1474,
+   "name": "Arndís Anna Kristínardóttir Gunnarsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q108881946",
+   "file": "Arndís Anna Kristínardóttir Gunnarsdóttir 2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Arnd%C3%ADs_Anna_Krist%C3%ADnard%C3%B3ttir_Gunnarsd%C3%B3ttir_2021.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bragi Þór Jósefsson",
+   "credit": "Mynd: Bragi Þór Jósefsson / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "387a689f8e052dae21af1ef4dbb1c413ef3109b3e4c37cdf702554fb5923492d",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1476,
+   "name": "Guðrún Hafsteinsdóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q108856353",
+   "file": "Guðrún Hafsteinsdóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gu%C3%B0r%C3%BAn_Hafsteinsd%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "775cab52cfb5fdcb06ac50c64294d81fc6d7a4e6c1e625e395156924347e51e7",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1481,
+   "name": "Þorgrímur Sigmundsson",
+   "wikidata": "http://www.wikidata.org/entity/Q131422297",
+   "file": "Þorgrímur Sigmundsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%9Eorgr%C3%ADmur_Sigmundsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "a3bad982fab45c45c0bb21a7ead6086edba03f75f1116ac435cc8fa3e8efb520",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1497,
+   "name": "Ragna Sigurðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q131444988",
+   "file": "Ragna Sigurðardóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Ragna_Sigur%C3%B0ard%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "acb7e4d7e48ae89a6a679ea058cd1ffee3a84ab6b204ca9ad0598e65a5aa9d2a",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1512,
+   "name": "Dagur B. Eggertsson",
+   "wikidata": "http://www.wikidata.org/entity/Q1151234",
+   "file": "Dagur B. Eggertsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dagur_B._Eggertsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Bjarki S",
+   "credit": "Mynd: Bjarki S / Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "d611eafb45f9ce395c023d1f8e2b63af7bcc9bcaac860ba575f07b209f9a02dd",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1516,
+   "name": "Halla Hrund Logadóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q125861845",
+   "file": "Halla Hrund Logadóttir 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Halla_Hrund_Logad%C3%B3ttir_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "847e9c9778e820f01d786db044e2fbd1dc56e86f3d840bf66a0f72738672f675",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1519,
+   "name": "Jens Garðar Helgason",
+   "wikidata": "http://www.wikidata.org/entity/Q131673755",
+   "file": "Jens Garðar Helgason 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jens_Gar%C3%B0ar_Helgason_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "d33732b502fdd903eec4cbce573b3af1474532d9b853142571bf7eb8ca9d507e",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1520,
+   "name": "Jón Gnarr",
+   "wikidata": "http://www.wikidata.org/entity/Q445921",
+   "file": "Jón Gnarr 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:J%C3%B3n_Gnarr_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 554,
+   "w": 400,
+   "sha256": "a878a8e27352158ea0d4937ab6f1855dcc85f32e00ab4a9a9e69c8df1551cde4",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1522,
+   "name": "Kristján Þórður Snæbjarnarson",
+   "wikidata": "http://www.wikidata.org/entity/Q131449511",
+   "file": "Kristján Þórður Snæbjarnarson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kristj%C3%A1n_%C3%9E%C3%B3r%C3%B0ur_Sn%C3%A6bjarnarson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "bfaf3b2ac92ba4350fb6e91ca816058ded88b583367f4647034a7134577b3b7b",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1523,
+   "name": "Ólafur Adolfsson",
+   "wikidata": "http://www.wikidata.org/entity/Q24006967",
+   "file": "Ólafur Guðmundur Adolfsson 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%C3%93lafur_Gu%C3%B0mundur_Adolfsson_2025.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi",
+   "credit": "Mynd: Alþingi",
+   "h": 692,
+   "w": 500,
+   "sha256": "408f501822c27a957eaa543588cc3936729d07fc69cca548ed9a34fafd9cbb1b",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  },
+  {
+   "memberId": 1535,
+   "name": "Sandra Sigurðardóttir",
+   "wikidata": "http://www.wikidata.org/entity/Q137825991",
+   "file": "Sandra Sigurðardóttir 2026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sandra_Sigur%C3%B0ard%C3%B3ttir_2026.jpg",
+   "licence": "Attribution",
+   "licenceUrl": null,
+   "artist": "Alþingi (photographer unspecified)",
+   "credit": "Mynd: Alþingi",
+   "h": 703,
+   "w": 500,
+   "sha256": "b2616b808a007ff98a64a7e01aa4427961c19dde33cb87c320b3da4ed93a3fe8",
+   "crop": {
+    "x": 0.5,
+    "y": 0.15,
+    "zoom": 1
+   },
+   "checked": true
+  }
+ ],
+ "dropped": [
+  {
+   "memberId": 7,
+   "name": "Guðmundur Árni Stefánsson",
+   "file": "16-08-29-Ostseeparlamentarierkonferenz 2016 Riga-RR2 2831.jpg",
+   "reason": "licence: CC BY-SA 3.0 at"
+  },
+  {
+   "memberId": 176,
+   "name": "Guðjón A. Kristjánsson",
+   "file": "Guðjón Arnar Kristjánsson.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 264,
+   "name": "Ingibjörg Sólrún Gísladóttir",
+   "file": "Ingibjorg Solrun Gisladottir (s) Island, talar vid Nordiska radets session i Kopenhamn 2006.jpg",
+   "reason": "two people in the picture"
+  },
+  {
+   "memberId": 371,
+   "name": "Jón Bjarnason",
+   "file": "Jón Bjarnason.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 383,
+   "name": "Kolbrún Halldórsdóttir",
+   "file": "Kolbrún Halldórsdóttir.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 386,
+   "name": "Kristinn H. Gunnarsson",
+   "file": "Kristinn H Gunnarsson.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 630,
+   "name": "Ögmundur Jónasson",
+   "file": "Ögmundur Jónasson - November 2016 (cropped).jpg",
+   "reason": "licence: CC BY-SA 2.0"
+  },
+  {
+   "memberId": 634,
+   "name": "Þuríður Backman",
+   "file": "Þuríður Backman.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 660,
+   "name": "Katrín Júlíusdóttir",
+   "file": "Katrin Sykur.jpg",
+   "reason": "licence: CC BY-SA 4.0"
+  },
+  {
+   "memberId": 661,
+   "name": "Magnús Þór Hafsteinsson",
+   "file": "Magnús Þór Hafsteinsson.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 675,
+   "name": "Atli Gíslason",
+   "file": "Atli Gíslason.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 676,
+   "name": "Álfheiður Ingadóttir",
+   "file": "Álfheiður Ingadóttir.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 679,
+   "name": "Árni Þór Sigurðsson",
+   "file": "Árni Þór Sigurðsson.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 682,
+   "name": "Grétar Mar Jónsson",
+   "file": "Grétar Mar Jónsson.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 689,
+   "name": "Jón Magnússon",
+   "file": "Jón Magnússon.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 692,
+   "name": "Ólöf Nordal",
+   "file": "Ólöf Nordal.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 693,
+   "name": "Ragnheiður E. Árnadóttir",
+   "file": "Ragnheiður Elín Árnadóttir UNCTAD at COP29 (54143705464) (sq cropped).jpg",
+   "reason": "licence: CC BY-SA 2.0"
+  },
+  {
+   "memberId": 704,
+   "name": "Guðmundur Steingrímsson",
+   "file": "Gudmundur Steingrimsson 2 (cropped).jpg",
+   "reason": "licence: CC BY-SA 4.0"
+  },
+  {
+   "memberId": 711,
+   "name": "Lilja Mósesdóttir",
+   "file": "W14 Lilla Mosesdottir speaker 0741.JPG",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 1162,
+   "name": "Frosti Sigurjónsson",
+   "file": "FrostiSigurjonsson.png",
+   "reason": "licence: CC BY-SA 4.0"
+  },
+  {
+   "memberId": 1163,
+   "name": "Hanna Birna Kristjánsdóttir",
+   "file": "20131128 WomenInParliament hanna birna kristjánsdóttir (cropped).jpg",
+   "reason": "licence: European Parliament"
+  },
+  {
+   "memberId": 1175,
+   "name": "Valgerður Gunnarsdóttir",
+   "file": "Valgerdur Gunnarsdottir.jpg",
+   "reason": "licence: CC BY-SA 3.0"
+  },
+  {
+   "memberId": 1214,
+   "name": "Ásta Guðrún Helgadóttir",
+   "file": "Ásta Guðrún Helgadóttir Portrait 02 (cropped).jpg",
+   "reason": "licence: CC BY-SA 4.0"
+  },
+  {
+   "memberId": 1234,
+   "name": "Andrés Ingi Jónsson",
+   "file": "Andrés Ingi Jónsson 2021.jpg",
+   "reason": "too small: 220x304"
+  },
+  {
+   "memberId": 1251,
+   "name": "Pawel Bartoszek",
+   "file": "Pawel Bartoszek 2025.png",
+   "reason": "not a JPEG (image/png)"
+  },
+  {
+   "memberId": 1417,
+   "name": "Kristrún Frostadóttir",
+   "file": "NYCW 2026 - Kristrún Frostadóttir 09 (cropped).jpg",
+   "reason": "licence: CC BY-SA 4.0"
+  }
+ ]
+}

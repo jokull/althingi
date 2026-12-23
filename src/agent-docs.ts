@@ -187,6 +187,14 @@ url: "${SITE}/um"
 
 Leitarvél yfir ræður Alþingis með íslenskri beygingargreiningu (lemma-is). Gögnin koma úr opinni XML-þjónustu og gagnasafni Alþingis; vefurinn sækir hvert skjal einu sinni, með 5 sekúndna millibili og auðkennir sig.
 
+## Uppruni og réttindi
+
+Vefurinn er ekki á vegum Alþingis. Ræður, þingmál, atkvæðagreiðslur og lagasafn koma frá [Alþingi](https://www.althingi.is) og síðurnar vísa á frumgögnin þar. Þessi vefur gerir ekki tilkall til réttinda yfir gögnunum; um þau gilda skilmálar Alþingis. Beri textum ekki saman gildir það sem stendur á vef Alþingis.
+
+## Ábendingar
+
+Kóði vefsins er opinn á [GitHub](https://github.com/jokull/althingi). Þar má líka tilkynna villur og senda ábendingar.
+
 ## Mörk safnsins
 
 Ræðutexti er til frá 115. þingi (október 1991). Eldri ræður (fyrir 115. þing) eru aðeins skráðar í ræðuskrá og ekki leitarbærar. Allar „fyrstu“ og „samtals“ tölur eiga við tímabilið frá 115. þingi (október 1991).
