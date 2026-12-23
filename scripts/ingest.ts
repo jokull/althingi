@@ -16,6 +16,7 @@
 //   bun scripts/ingest.ts watch                                          for ops/watchdog.sh: "kind<TAB>message" per problem, read-only
 // Dump, derive and laws steps never take the crawl lock: they run beside the crawler. Exit codes: 3 lock held,
 // 4 blocked (403/challenge), 5 rate limited (429), 6 crawl paused, 7 poll ok but nothing new (derive and post can be skipped).
+import { coverageLine, photoCoverage } from "../src/photos.ts";
 import { parseArgs } from "node:util";
 import { type LockName, type Sql, connect, finishRun, migrate, startRun, tryLock } from "../src/db.ts";
 import { derive, unresolvedSpeakers } from "../src/derive.ts";
@@ -117,6 +118,7 @@ async function status() {
     from dump_files group by 1 order by 1`);
   console.table(await sql`select id, kind, started, finished, status, requests, files, rows from ingest_runs order by id desc limit 8`);
   log(`unresolved speakers: ${await unresolvedSpeakers(sql)}`);
+  log(coverageLine(await photoCoverage(sql)));
 }
 
 let status_ = "ok";

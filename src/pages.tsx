@@ -1,4 +1,6 @@
 // Server-rendered pages (Hono JSX). No client framework: htmx plus one small inline script (typeahead keys, copy). Icelandic UI.
+import { cardUrl, DEFAULT_CARD, type Card } from "./cards.ts";
+import type { Photo } from "./photos.ts";
 import { KINDS, personLike, topResult, type EntityHit, type EntityResult, type Kind } from "./entities.ts";
 import type { Child } from "hono/jsx";
 import { raw } from "hono/html";
@@ -74,6 +76,9 @@ const PARTY: Record<string, { c: string; l: string }> = {
 const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 export const partyColor = (name: string | null | undefined): string =>
   !name ? "#8a877d" : PARTY[name]?.c ?? `hsl(${hash(name) % 360} 45% 45%)`;
+/** The colour for a share card, as #rrggbb. A party that is missing from PARTY is drawn in grey and logged (cards.ts). */
+const cardColour = (name: string | null | undefined): { colour: string; unknownParty?: string } =>
+  !name ? { colour: "#8a877d" } : PARTY[name] ? { colour: PARTY[name].c } : { colour: "#8a877d", unknownParty: name };
 const partyLetter = (name: string) => PARTY[name]?.l ?? name.replace(/^[^\p{L}]+/u, "")[0]?.toUpperCase() ?? "?";
 /** dark ink on light party colours (Flokkur fólksins yellow, Viðreisn orange) */
 const lightParty = (name: string) => ["Flokkur fólksins", "Viðreisn"].includes(name);
@@ -106,6 +111,8 @@ interface LayoutProps {
   /** an Atom feed for this page, besides the site-wide one */
   feed?: { href: string; title: string };
   noindex?: boolean;
+  /** the page's own share card; without one the page gets the default card */
+  card?: Card;
 }
 
 /** Typeahead keys (↑ ↓ Enter Esc), "/" to focus search, copy buttons, and showing 404/500 pages reached by a boosted link (htmx drops them). Delegated, so it survives hx-boost swaps. */
@@ -137,7 +144,7 @@ D.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest(
 export const mdHref = (path: string): string | null =>
   path === "/" ? "/index.md" : /^\/(?:raedur\/[^/.]+|mal\/\d+\/[ab]\/\d+|thingmenn\/\d+|flokkar\/\d+|log\/\d{4}\/\d+|thingskjol\/\d+\/\d+|dagar\/\d{4}-\d{2}-\d{2}|um|mcp)$/.test(path) ? `${path}.md` : null;
 
-export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, crumbs, ogType, published, feed, noindex }: LayoutProps) => (
+export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, crumbs, ogType, published, feed, noindex, card }: LayoutProps) => (
   <html lang="is">
     <head>
       <meta charset="utf-8" />
@@ -149,7 +156,7 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, 
       {desc && <meta name="description" content={desc} />}
       {noindex && <meta name="robots" content="noindex" />}
       {canonical && <link rel="canonical" href={`${SITE}${canonical}`} />}
-      {/* link previews: text only until an og:image design is approved */}
+      {/* link previews; the image never 404s for a page that exists (src/cards.ts) */}
       <meta property="og:site_name" content="Alþingi · leit" />
       <meta property="og:locale" content="is_IS" />
       <meta property="og:type" content={ogType ?? "website"} />
@@ -157,7 +164,16 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, 
       {desc && <meta property="og:description" content={desc} />}
       {canonical && <meta property="og:url" content={`${SITE}${canonical}`} />}
       {published && <meta property="article:published_time" content={published} />}
-      <meta name="twitter:card" content="summary" />
+      <meta property="og:image" content={`${SITE}${card ? cardUrl(card) : DEFAULT_CARD.url}`} />
+      <meta property="og:image:type" content="image/png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={card?.alt ?? DEFAULT_CARD.alt} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <link rel="icon" href="/favicon.ico" sizes="32x32" />
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <link rel="manifest" href="/site.webmanifest" />
       {feed && <link rel="alternate" type="application/atom+xml" href={feed.href} title={feed.title} />}
       <link rel="alternate" type="application/atom+xml" href="/nyjast/atom" title="Nýjustu ræður á Alþingi" />
       {(md ?? (canonical ? mdHref(canonical) : null)) && <link rel="alternate" type="text/markdown" href={md ?? mdHref(canonical!)!} />}
@@ -195,6 +211,7 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, 
           <p>Ræðutexti frá 115. þingi (október 1991). Eldri ræður eru ekki í þessu safni. Gögn: <a href="https://www.althingi.is">Alþingi</a> · <a href="/um">Um vefinn</a> · <a href="/um#ordskyringar">Orðskýringar</a> · <a href="/nyjast/atom">Nýjustu ræður (Atom)</a> · <a href="/mcp">Fyrir gervigreind (MCP)</a></p>
           <p class="dirs">Skrár: <a href="/thingmenn">Þingmenn</a> · <a href="/flokkar">Flokkar</a> · <a href="/mal">Þingmál</a> · <a href="/thingskjol">Þingskjöl</a> · <a href="/log">Lög</a> · <a href="/nefndir">Nefndir</a> · <a href="/efni">Efnisflokkar</a> · <a href="/dagar">Þingdagar</a> · <a href="/raedur">Ræður</a></p>
           <p>Lemmun byggir á Beygingarlýsingu íslensks nútímamáls (BÍN), © Stofnun Árna Magnússonar í íslenskum fræðum, CC BY-SA 4.0, um lemma-is.</p>
+          <p>Ljósmyndir af þingmönnum á deilispjöldum: <a href="/myndir">höfundar og leyfi</a>.</p>
         </div>
       </footer>
     </body>
@@ -561,6 +578,16 @@ export const SearchPage = ({ v }: { v: SearchView }) => {
 
 // ---------------------------------------------------------------- speech
 
+/** The share card of a speech: led by the matter, or by the kind of speech when it belongs to no matter. */
+export const speechCard = (s: SpeechPage): Card => {
+  const type = headTitle(s.type), when = fmtDateTime(s.started), name = s.memberName || "Óþekktur ræðumaður", party = s.party ?? "";
+  const title = s.matter ? headTitle(s.matter.title ?? `${s.matter.nr}. mál á ${s.matter.lthing}. þingi`) : `${type} á Alþingi`;
+  return {
+    path: `/og/raedur/${s.id}.png`, memberId: s.memberId, ...cardColour(s.party), title, kicker: s.matter ? `${type} á Alþingi, ${when}` : headTitle(when), name, party, initials: initials(name), facts: [],
+    alt: `${[name, party].filter(Boolean).join(", ")}. ${type} á Alþingi, ${when}${s.matter ? `: ${title}` : ""}`,
+  };
+};
+
 export const SpeechPageView = ({ s }: { s: SpeechPage }) => {
   const deb = debateLabel(s.debate);
   const cite = citation(s);
@@ -568,7 +595,7 @@ export const SpeechPageView = ({ s }: { s: SpeechPage }) => {
     <Layout
       title={`${s.memberName} – ${s.type} ${fmtDateTime(s.started)}${s.matter?.title ? ` – ${headTitle(s.matter.title)}` : ""}`}
       desc={s.paragraphs.length ? speechDescription(s.paragraphs.map((p) => p.text)) : undefined}
-      canonical={`/raedur/${s.id}`} noindex={s.paragraphs.length === 0} ogType="article" published={`${s.started.replace(" ", "T")}Z`}
+      canonical={`/raedur/${s.id}`} noindex={s.paragraphs.length === 0} card={speechCard(s)} ogType="article" published={`${s.started.replace(" ", "T")}Z`}
       crumbs={s.matter
         ? [["Þingmál", "/mal"], [`${s.matter.lthing}. þing`, `/mal/${s.matter.lthing}`], [headTitle(s.matter.title ?? `${s.matter.nr}. mál`), matterUrl(s.matter.lthing, s.matter.cls, s.matter.nr)], [`${s.memberName}, ${s.type}`, `/raedur/${s.id}`]]
         : [["Þingdagar", "/dagar"], [s.date.slice(0, 4), `/dagar/${s.date.slice(0, 4)}`], [fmtDate(s.date), `/dagar/${s.date}`], [`${s.memberName}, ${s.type}`, `/raedur/${s.id}`]]}
@@ -826,11 +853,22 @@ export const LawPageView = ({ l }: { l: LawPage }) => {
   );
 };
 
+export const memberCard = (m: MemberPage): Card => {
+  const latest = [...m.seats].reverse().find((s) => s.party);
+  const ls = m.seats.map((s) => s.lthing), [a, b] = [Math.min(...ls), Math.max(...ls)];
+  const sub = [latest?.party, latest?.constituency].filter(Boolean).join(", ") || "Ræður á Alþingi";
+  return {
+    path: `/og/thingmenn/${m.id}.png`, memberId: m.id, ...cardColour(latest?.party), title: m.name, kicker: sub, name: m.name, party: latest?.party ?? "", initials: initials(m.name),
+    facts: [...(ls.length ? [["Þingseta", a === b ? `${a}. þing` : `${a}.–${b}. þing`] as [string, string]] : []), ["Ræður í safni", n(m.speechCount)]],
+    alt: `${m.name}. ${sub}. ${count(m.speechCount, "ræða", "ræður")} í safninu.`,
+  };
+};
+
 export const MemberPageView = ({ m }: { m: MemberPage }) => {
   const latest = [...m.seats].reverse().find((s) => s.party);
   const sessions = [...new Set(m.seats.map((s) => s.lthing))].sort((a, b) => a - b);
   return (
-    <Layout title={`${m.name} – ræður á Alþingi`} canonical={`/thingmenn/${m.id}`} ogType="profile"
+    <Layout title={`${m.name} – ræður á Alþingi`} canonical={`/thingmenn/${m.id}`} card={memberCard(m)} ogType="profile"
       desc={[`${[m.name, latest?.party, latest?.constituency].filter(Boolean).join(", ")}.`,
         sessions.length ? `Þingseta: ${sessions.length === 1 ? `${sessions[0]}. þing` : `${sessions[0]}.–${sessions[sessions.length - 1]}. þing`}.` : "",
         `${count(m.speechCount, "ræða", "ræður")} í safninu, nýjustu ræður fyrst.`].filter(Boolean).join(" ")}
@@ -1047,6 +1085,10 @@ export const AboutPage = () => (
       <h1>Um vefinn</h1>
       <p class="lede">Leitarvél yfir ræður Alþingis með íslenskri beygingargreiningu (<a href="https://github.com/jokull/lemma-is">lemma-is</a>).</p>
       <p>Gögnin koma úr opinni XML-þjónustu Alþingis; vefurinn sækir hvert skjal einu sinni, með 5 sekúndna millibili og auðkennir sig.</p>
+      <h2>Uppruni og réttindi</h2>
+      <p>Vefurinn er ekki á vegum Alþingis. Ræður, þingmál, atkvæðagreiðslur og lagasafn koma frá <a href="https://www.althingi.is">Alþingi</a> og síðurnar vísa á frumgögnin þar. Þessi vefur gerir ekki tilkall til réttinda yfir gögnunum; um þau gilda skilmálar Alþingis. Beri textum ekki saman gildir það sem stendur á vef Alþingis.</p>
+      <h2>Ábendingar</h2>
+      <p>Kóði vefsins er opinn á <a href="https://github.com/jokull/althingi">GitHub</a>. Þar má líka tilkynna villur og senda ábendingar.</p>
       <h2>Mörk safnsins</h2>
       <p>Ræðutexti er til frá 115. þingi (október 1991). Eldri ræður (fyrir 115. þing) eru aðeins skráðar í ræðuskrá, textinn er ekki sóttur og því ekki leitarbær. Allar „fyrstu“ og „samtals“ tölur eiga við tímabilið frá 115. þingi (október 1991).</p>
       <h2>Hvað er áætlað</h2>
@@ -1063,6 +1105,23 @@ export const AboutPage = () => (
       <p>Fyrirspurnir og IP-tölur eru ekki sendar til þriðja aðila.</p>
       <p class="hint">Lemmun byggir á Beygingarlýsingu íslensks nútímamáls (BÍN), © Stofnun Árna Magnússonar í íslenskum fræðum, CC BY-SA 4.0, um lemma-is.</p>
       <p class="hint">Ræðutexti 1991–2004, þar sem hann er til hér, er úr Íslensku risamálheildinni, þingræðumálheild (IGC-Parla 2026), Stofnun Árna Magnússonar í íslenskum fræðum, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>, <a href="http://hdl.handle.net/20.500.12537/393">hdl.handle.net/20.500.12537/393</a>; textinn er klipptur úr TEI-skrám og málsgreinaskiptur.</p>
+    </article>
+  </Layout>
+);
+
+const LICENCE_IS: Record<string, string> = { "Attribution": "frjáls notkun ef höfundar er getið", "Public domain": "í almannaeigu" };
+export const PhotoCreditsPage = ({ photos }: { photos: Photo[] }) => (
+  <Layout title="Ljósmyndir af þingmönnum – höfundar og leyfi" canonical="/myndir" desc="Höfundar, leyfi og uppruni ljósmynda af þingmönnum sem birtast á deilispjöldum vefsins. Myndirnar eru sóttar á Wikimedia Commons.">
+    <article class="doc">
+      <h1>Ljósmyndir af þingmönnum</h1>
+      <p class="lede">Myndirnar birtast á deilispjöldum, það er á myndinni sem fylgir tengli á síðu þingmanns eða ræðu á samfélagsmiðlum.</p>
+      <p>Þær eru sóttar á Wikimedia Commons. Þær eru minnkaðar og skornar til en ekki breytt að öðru leyti.</p>
+      <dl class="kv gloss">
+        {[...photos].sort((a, b) => a.name.localeCompare(b.name, "is")).map((p) => (
+          <div><dt><a href={`/thingmenn/${p.memberId}`}>{p.name}</a></dt>
+            <dd>{p.artist} · {p.licenceUrl ? <a href={p.licenceUrl} rel="license noopener">{LICENCE_IS[p.licence] ?? p.licence}</a> : LICENCE_IS[p.licence] ?? p.licence} · <a href={p.page} rel="noopener">{p.file}</a></dd></div>
+        ))}
+      </dl>
     </article>
   </Layout>
 );

@@ -170,11 +170,20 @@ Status is empty when matter detail was never fetched (`detail_fetched: false`). 
 
 **Head metadata (2026-12-23)** (`src/seo.ts`, `Layout` in `src/pages.tsx`, `test/seo.test.ts`)
 
-- Every page has its own title, Icelandic description, canonical and Open Graph tags. There is no `og:image` until the owner approves a design; `twitter:card` is `summary`.
+- Every page has its own title, Icelandic description, canonical and Open Graph tags. Every page has an `og:image` (next section).
 - `/leit` keeps `Disallow` in robots.txt and is also `noindex`. A crawler that obeys robots.txt never sees the `noindex`, so a linked search URL can still be listed as a bare URL. `Disallow` stays because it is what keeps crawlers out of an infinite URL space.
 - Speeches without text are `noindex`. A law number we know nothing about is a 404 that still links to althingi.is.
 - A Postgres statement timeout answers 503 with `Retry-After`; other failures 500. Neither is cached.
 - The Content-Security-Policy has no `script-src` or `style-src`: the pages use an inline script, `onfocus` attributes and `style` attributes.
+
+**Share cards (2026-12-23)** (`src/cards.ts`, `src/card-render.ts`, `test/cards.test.ts`; design locked by the owner)
+
+- Speech and member pages have their own card at `/og/raedur/<id>.png` and `/og/thingmenn/<id>.png`; all other pages use `/og/default.png`. The `v` in the URL is a hash of the card's text, the portrait and `DESIGN`. Bump `DESIGN` when the drawing changes.
+- An image that cannot be made steps down: portrait, initials, default. A step down is logged once and cached for a minute. The `X-Card` header says which one was served.
+- Cards are drawn by satori and resvg in a child process, one at a time, because the web process is one thread that also serves search. The process stops after a minute without work. Finished cards stay in a 32 MB memory cache; the edge keeps them for a year.
+- A party without a colour in `PARTY` gets a grey card and a log line.
+- Fonts: Source Sans 3, SIL Open Font License (`assets/fonts/OFL.txt`).
+- Portraits, their licences and upkeep: RUNBOOK, "Member photos". Credits are public at `/myndir`.
 
 ## 5. Connect instructions (as published on /mcp)
 

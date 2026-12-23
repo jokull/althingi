@@ -30,6 +30,24 @@ ssh -f -N -L 3051:localhost:3050 mac-mini  # look at the mini's site from the la
 - Party is always a seat on the date (`partyAt` / `partiesFor`), never by session; seat kind `með varamann` = on leave.
 - Nothing on the request path may scan `speeches` or `paragraphs` whole, and `tsvector @@ q` may only be an index condition (docs/PERFORMANCE.md). Counts and corpus facts come from `corpus_state`; candidate sets and aggregates from `paragraph_index` / `speech_index` (sql/0008), which `saveSpeechText`, `upsertSeats`, reindex and `post` keep current. After a dump drop or anything that writes `paragraphs` outside those paths: `bun scripts/ingest.ts backfill-index`.
 
+## Member photos (share cards)
+
+Speeches and member pages are shared with a portrait card when we have a portrait, otherwise with initials. Portraits are in `assets/photos/`, with source, licence, credit and crop in `photos.json`.
+
+Run the report at the start of a new session, after an election, or when `ingest.ts status` shows sitting members without a photo:
+
+1. `DATABASE_URL=… bun scripts/photos.ts` lists speakers without a photo, sitting members first. It changes nothing.
+2. `DATABASE_URL=… bun scripts/photos.ts --fetch` looks on Wikidata and Wikimedia Commons for people with the same birth date and name, and downloads what is new as unchecked. It can be interrupted and run again. Run it in a checkout on the laptop, never on the mini: the deploy refuses files that were added there. Reach the mini's database through a tunnel with the read-only role.
+3. `bun scripts/photos.ts --preview` draws contact sheets, cropped as on the card. For each photo: one person, face visible, head not cut by the crop, and the Commons file name or description names the member. Set the crop and `"checked": true`, or delete the file and move the entry to `dropped` with a reason. Done when the report says "no problems".
+4. `bun test test/cards.test.ts`, commit, deploy, and purge the edge cache: pages of complete sessions keep the old card for up to a year otherwise.
+
+Rules:
+- Licences: the allow-list in `licenceOk` (Attribution, public domain, CC0, CC BY). The card is a cropped, combined work, which rules out share-alike and no-derivatives.
+- Every photo is credited on the card and on `/myndir`. Official portraits credit Alþingi and the photographer.
+- Crop and scale only. No recolouring, filters or retouching.
+- Identity comes from the birth date, the name and what Commons says about the file, never from the face. When they disagree, drop the photo.
+- Portraits from althingi.is need the owner's permission first.
+
 ## Performance (docs/PERFORMANCE.md)
 - Bench on the mini, serially, from a copy of the tree (not `~/Code/althingi`): `set -a; . ~/althingi/.env; set +a; bun scripts/bench.ts --rounds 3` (prints p50/p95/max per query; `ALTHINGI_CACHE=1` includes the in-process LRU).
 - First deploy of sql/0008 on a populated database: `migrate()` creates the tables and indexes (seconds, concurrently), then run `bun scripts/ingest.ts backfill-index` once (≈ 1 min for 255k speeches; the GINs fill incrementally). Already done on the mini (2026-11-11): the migration is a no-op there.
@@ -72,7 +90,7 @@ ssh -f -N -L 3051:localhost:3050 mac-mini  # look at the mini's site from the la
 | Derive | 0 | `derive` | `bun scripts/ingest.ts derive [--replay-raw]` (`--replay-raw` re-reads cached matter details / speech lists for member ids, 0 requests) |
 | Laws | 0 with `--zip`, else 1 conditional GET | `laws` | `bun scripts/ingest.ts laws [--zip PATH]` |
 | Service | XML, 5 s | `crawl` | `bun scripts/ingest.ts service lists\|members\|matters [--weekly\|--touched]\|texts [--provisional]\|poll\|index\|days` |
-| Status | 0 | — | `bun scripts/ingest.ts status` |
+| Status | 0 | — | `bun scripts/ingest.ts status` (also shows how many sitting members have a photo) |
 
 - Dump, derive and laws never take the crawl lock: they may run while the crawler runs. Every run writes an `ingest_runs` row.
 - Re-running any dump step over an unchanged drop writes nothing (per-file sha in `dump_files`; equal speech sha = no-op).

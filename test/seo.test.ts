@@ -43,13 +43,13 @@ describe("text helpers", () => {
 });
 
 describe("head metadata", () => {
-  test("every page type: unique title and description, absolute self-canonical, matching og tags, no og:image yet", async () => {
+  test("every page type: unique title and description, absolute self-canonical, matching og tags, a share card that exists", async () => {
     if (!s) return;
     const [doc] = await s.sql<{ nr: number }[]>`select nr from documents where lthing = 157 order by nr limit 1`;
     const [topic] = await s.sql<{ id: number }[]>`select efnisflokkur_id as id from matter_efnisflokkar limit 1`;
     const [party] = await s.sql<{ id: number }[]>`select party_id as id from seats where party_id is not null limit 1`;
     const [com] = await s.sql<{ id: number }[]>`select committee_id as id from consultation_requests where committee_id is not null limit 1`;
-    const paths = ["/", "/um", "/mcp", "/raedur", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/mal/157", "/thingskjol/157", "/log/1991", "/dagar/2018",
+    const paths = ["/", "/um", "/myndir", "/mcp", "/raedur", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/mal/157", "/thingskjol/157", "/log/1991", "/dagar/2018",
       `/raedur/${s.speechId}`, "/mal/157/a/300", "/mal/157/a/300/umraeda", "/thingmenn/633", `/flokkar/${party!.id}`, "/dagar/2018-03-06", "/log/1991/34", `/thingskjol/157/${doc!.nr}`, `/efni/${topic!.id}`, `/nefndir/${com!.id}`];
     const titles = new Set<string>(), descs = new Set<string>();
     for (const p of paths) {
@@ -60,7 +60,13 @@ describe("head metadata", () => {
       expect(h.desc!.length, p).toBeGreaterThan(30);
       expect(h.desc!.length, p).toBeLessThanOrEqual(302);
       expect([h.og("og:title"), h.og("og:description"), h.og("og:url")], p).toEqual([h.title, h.desc, h.canonical]);
-      expect(h.og("og:image"), p).toBeUndefined();
+      const img = h.og("og:image")!;
+      const own = /^\/(raedur|thingmenn)\/./.test(p);
+      expect(img, p).toMatch(own ? new RegExp(`^https://althingi\\.solberg\\.is/og${p}\\.png\\?v=[0-9a-f]{10}$`) : /^https:\/\/althingi\.solberg\.is\/og\/default\.png\?v=[0-9a-f]{10}$/);
+      expect([h.og("og:image:width"), h.og("og:image:height"), h.og("og:image:type")], p).toEqual(["1200", "630", "image/png"]);
+      expect(h.og("og:image:alt")!.length, p).toBeGreaterThan(20);
+      const png = await get(img.slice("https://althingi.solberg.is".length));
+      expect([png.status, png.headers.get("content-type"), png.headers.get("x-card") !== "default" || !own], p).toEqual([200, "image/png", true]);
       expect(h.robots, p).toBeUndefined();
       expect(h.feeds, p).toContain("/nyjast/atom");
       if (h.md) expect((await get(h.md)).status, h.md).toBe(200);

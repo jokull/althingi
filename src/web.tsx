@@ -1,5 +1,7 @@
 // The site: Hono app factory (testable with app.request) — server.ts binds it to a port.
 import { readFileSync } from "node:fs";
+import { cardVersion, DEFAULT_CARD, defaultCard, logOnce, renderCard, type Card } from "./cards.ts";
+import { PHOTOS } from "./photos.ts";
 import { Hono, type Context } from "hono";
 import { etag } from "hono/etag";
 import { cors } from "hono/cors";
@@ -21,7 +23,7 @@ import { AgentsSection, McpPage } from "./agent-pages.tsx";
 import { KINDS, nameMatches, searchEntities, type Kind } from "./entities.ts";
 import { CommitteesIndexView, DayYearsView, DaysOfYearView, LatestSpeechesView, LawYearsView, LawsOfYearView, MembersIndexView, PartiesIndexView, SessionDocsView, SessionMattersView, SessionsIndexView, TopicsIndexView } from "./pages.tsx";
 import { committeesIndex, dayYears, daysOfYear, latestSpeeches, lawYears, lawsOfYear, membersIndex, partiesIndex, sessionDocs, sessionMatters, sessionsWith, topicsIndex } from "./indexes.ts";
-import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, NotFound, ServerError, PartyPageView, Rows, SearchPage, SpeechPageView, type SearchView } from "./pages.tsx";
+import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, memberCard, NotFound, PhotoCreditsPage, ServerError, PartyPageView, Rows, SearchPage, speechCard, SpeechPageView, type SearchView } from "./pages.tsx";
 
 const IMMUTABLE = "public, s-maxage=31536000, stale-while-revalidate=86400, stale-if-error=604800";
 const LIVE = "public, s-maxage=300, stale-while-revalidate=3600, stale-if-error=86400";
@@ -40,6 +42,8 @@ const SECURITY: [string, string][] = [
 
 const asset = (p: string) => readFileSync(new URL(p, import.meta.url));
 const CSS = asset("../public/app.css");
+const ICONS: [string, string][] = [["favicon.ico", "image/x-icon"], ["favicon.svg", "image/svg+xml"], ["apple-touch-icon.png", "image/png"], ["icon-192.png", "image/png"], ["icon-512.png", "image/png"], ["site.webmanifest", "application/manifest+json"]];
+const ICON = Object.fromEntries(ICONS.map(([name]) => [name, asset(`../public/${name}`)]));
 const HTMX = asset("../node_modules/htmx.org/dist/htmx.min.js");
 
 const html = (c: Context, node: Child, status: 200 | 404 | 500 | 503 = 200) => {
@@ -97,6 +101,32 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
 
   app.get("/app.css", (c) => c.body(CSS, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": c.req.query("v") === CSS_V ? "public, max-age=31536000, immutable" : "public, max-age=86400" }));
   app.get("/htmx.min.js", (c) => c.body(HTMX, 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=86400" }));
+  for (const [name, type] of ICONS) app.get(`/${name}`, (c) => c.body(ICON[name]!, 200, { "Content-Type": type, "Cache-Control": "public, max-age=86400" }));
+
+  // ---- share cards (og:image). The version in the URL covers the text, the portrait and the design (cards.ts).
+  const YEAR = "public, max-age=31536000, immutable", SOON = "public, max-age=60";
+  app.get("/og/default.png", (c) => c.body(defaultCard().png as Uint8Array<ArrayBuffer>, 200, { "Content-Type": "image/png", "X-Card": "default", "Cache-Control": c.req.query("v") === DEFAULT_CARD.url.split("v=")[1] ? YEAR : "public, max-age=3600" }));
+  const cardRoute = async (c: Context, load: () => Promise<Card | null>) => {
+    let card: Card | null;
+    let d = defaultCard();
+    try {
+      card = await load();
+      if (!card) return c.text("fannst ekki", 404, { "Cache-Control": MISSING });
+      d = await renderCard(card);
+      // an old version (a page cached before the text or the portrait changed) gets today's card, for five minutes
+      if (!d.degraded) c.header("Cache-Control", c.req.query("v") === cardVersion(card) ? YEAR : LIVE);
+    } catch (e) { logOnce(`load ${(e as Error).message}`, `no data for ${c.req.path}, using the default card: ${(e as Error).message}`); }
+    if (d.degraded) c.header("Cache-Control", SOON);
+    return c.body(d.png as Uint8Array<ArrayBuffer>, 200, { "Content-Type": "image/png", "X-Card": d.tier });
+  };
+  app.get("/og/raedur/:file{.+\\.png}", (c) => {
+    const id = c.req.param("file").slice(0, -4);
+    return cardRoute(c, async () => { const s = isSpeechId(id) ? await speechPage(sql, id) : null; return s && speechCard(s); });
+  });
+  app.get("/og/thingmenn/:file{\\d+\\.png}", (c) => {
+    const id = num(c.req.param("file").slice(0, -4));
+    return cardRoute(c, async () => { const m = id === undefined ? null : await memberPage(sql, id); return m && memberCard(m); });
+  });
   app.get("/robots.txt", (c) => c.text(ROBOTS, 200, { "Cache-Control": "public, max-age=3600" }));
 
   // ---- agent surfaces: CORS-open read endpoints, Markdown twins, llms.txt, discovery files (docs/AGENTS.md)
@@ -169,7 +199,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   });
   app.get("/sitemaps/:name{[a-z0-9]+\\.xml}", async (c) => {
     const name = c.req.param("name").replace(/\.xml$/, "");
-    if (name === "static") return c.body(urlset(["/", "/um", "/mcp", "/llms.txt", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/raedur"].map((loc) => ({ loc }))), 200, XMLH);
+    if (name === "static") return c.body(urlset(["/", "/um", "/myndir", "/mcp", "/llms.txt", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/raedur"].map((loc) => ({ loc }))), 200, XMLH);
     if (name === "members") return c.body(urlset((await sql<{ id: number }[]>`select id from members where exists (select 1 from seats s where s.member_id = members.id) order by id`).map((m) => ({ loc: `/thingmenn/${m.id}` }))), 200, XMLH);
     if (name === "laws") return c.body(urlset((await sql<{ year: number; nr: number }[]>`select year, nr from laws_current order by year, nr`).map((l) => ({ loc: `/log/${l.year}/${l.nr}` }))), 200, XMLH);
     if (name === "lists") {
@@ -224,6 +254,8 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   });
 
   app.get("/um", (c) => { c.header("Cache-Control", LIVE); return html(c, <AboutPage />); });
+
+  app.get("/myndir", (c) => { c.header("Cache-Control", LIVE); return html(c, <PhotoCreditsPage photos={[...PHOTOS.values()]} />); });
 
   // ---- search
   const readSearch = async (c: Context): Promise<{ p: SearchParams; base: string; q: string }> => {
