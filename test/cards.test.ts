@@ -1,7 +1,7 @@
 // Share cards: what is on them, and that every failure steps down (portrait -> initials -> default) instead of breaking.
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { cardUrl, draw, renderCard, setDraw, type Card, type CardJob } from "../src/cards.ts";
+import { cardUrl, draw, renderCard, setDraw, stop, type Card, type CardJob } from "../src/cards.ts";
 import type { Sql } from "../src/db.ts";
 import { memberCard, speechCard } from "../src/pages.tsx";
 import { photoPath, PHOTOS, readManifest, sha256, type Photo } from "../src/photos.ts";
@@ -119,6 +119,15 @@ describe("drawing", () => {
     expect(size((await draw({ ...job, photo: undefined })))).toEqual([1200, 630]);
   }, 20_000);
 });
+
+test("stopping the drawing process fails the waiting card at once, and the next one starts a new process", async () => {
+  const { path: _p, alt: _a, memberId: _m, ...job } = fresh();
+  const waiting = draw(job).then(() => "drawn", (e: Error) => e.message);
+  await Bun.sleep(1);
+  stop();
+  expect(await waiting).toBe("the card process was stopped");
+  expect(size(await draw(job))).toEqual([1200, 630]);
+}, 20_000);
 
 describe("routes", () => {
   let s: Seeded | null = null;

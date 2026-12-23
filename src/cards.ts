@@ -42,23 +42,25 @@ let waiting = 0, seq = 0;
 let tail: Promise<unknown> = Promise.resolve();
 const replies = new Map<number, { ok: (png: Uint8Array) => void; fail: (e: Error) => void }>();
 
-const stop = () => { drawer?.proc.kill(); drawer = null; };
+const failAll = (why: string) => { for (const r of [...replies.values()]) r.fail(new Error(why)); };
+export const stop = () => { drawer?.proc.kill(); drawer = null; failAll("the card process was stopped"); };
 function start(): Drawer {
   const proc = Bun.spawn([process.execPath, new URL("./card-render.ts", import.meta.url).pathname], {
     stdin: "ignore", stdout: "ignore", stderr: "inherit", serialization: "advanced",
     ipc: (m: { id: number; png?: Uint8Array; error?: string }) => { const r = replies.get(m.id); if (m.png) r?.ok(m.png); else r?.fail(new Error(m.error ?? "no image")); },
-    onExit: () => { if (drawer?.proc === proc) { drawer = null; for (const r of replies.values()) r.fail(new Error("the card process exited")); } },
+    onExit: () => { if (drawer?.proc === proc) { drawer = null; failAll("the card process exited"); } },
   });
   proc.unref();
   return { proc, drawn: 0 };
 }
 const drawOne = (job: CardJob) => new Promise<Uint8Array>((ok, fail) => {
+  clearTimeout(idle);
   // memory grows with the number of cards drawn: a fresh process now and then, none at all when idle
   if (drawer && drawer.drawn >= RECYCLE_AFTER) stop();
   drawer ??= start();
   drawer.drawn++;
   const id = ++seq;
-  const timer = setTimeout(() => { stop(); replies.get(id)?.fail(new Error(`no card after ${TIMEOUT_MS} ms`)); }, TIMEOUT_MS);
+  const timer = setTimeout(() => { replies.get(id)?.fail(new Error(`no card after ${TIMEOUT_MS} ms`)); stop(); }, TIMEOUT_MS);
   const done = () => { clearTimeout(timer); replies.delete(id); clearTimeout(idle); idle = setTimeout(stop, IDLE_MS); idle.unref(); };
   replies.set(id, { ok: (png) => { done(); ok(png); }, fail: (e) => { done(); fail(e); } });
   drawer.proc.send({ id, job });

@@ -38,7 +38,7 @@ Run the report at the start of a new session, after an election, or when `ingest
 
 1. `DATABASE_URL=… bun scripts/photos.ts` lists speakers without a photo, sitting members first. It changes nothing.
 2. `DATABASE_URL=… bun scripts/photos.ts --fetch` looks on Wikidata and Wikimedia Commons for people with the same birth date and name, and downloads what is new as unchecked. It can be interrupted and run again. Run it in a checkout on the laptop, never on the mini: the deploy refuses files that were added there. Reach the mini's database through a tunnel with the read-only role.
-3. `bun scripts/photos.ts --preview` draws contact sheets, cropped as on the card. For each photo: one person, face visible, head not cut by the crop, and the Commons file name or description names the member. Set the crop and `"checked": true`, or delete the file and move the entry to `dropped` with a reason. Done when the report says "no problems".
+3. `bun scripts/photos.ts --preview` draws contact sheets, cropped as on the card. For each photo: one person, face visible, head not cut by the crop, and the Commons file name or description names the member. Check the credit against the file's page: the script reads what the uploader typed. Set the crop and `"checked": true`, or delete the file and move the entry to `dropped` with a reason. Done when the report says "no problems".
 4. `bun test test/cards.test.ts`, commit, deploy, and purge the edge cache: pages of complete sessions keep the old card for up to a year otherwise.
 
 Rules:
