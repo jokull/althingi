@@ -77,9 +77,25 @@ ssh -f -N -L 3051:localhost:3050 mac-mini  # look at the mini's site from the la
 - A 403/429 exits 4/5, sets `ingest_state.crawl_paused_until` (+24 h), and `ops/ingest.sh` alerts. Network steps refuse
   (exit 6) while paused. To resume after looking: `psql "$DATABASE_URL" -c "delete from ingest_state where key like 'crawl_paused%'"`.
 - `ALTHINGI_OFFLINE=1` makes the fetcher refuse every request (use on the laptop).
-- Schedules (templates in `ops/`, not installed by deploy): `com.jokull.althingi-ingest-poll` (Mon–Fri 09:00–23:30 every
-  30 min), `-nightly` (03:10), `-weekly` (Sun 02:00). Logs: `~/althingi/logs/ingest-<kind>.log`. Install only after the
-  backfill chain has finished (service steps skip with "lock held" while it runs, so early install is harmless but noisy):
-  `cp ops/com.jokull.althingi-ingest-*.plist ~/Library/LaunchAgents/ && for k in poll nightly weekly; do launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jokull.althingi-ingest-$k.plist; done`
+- Schedules (launchd, plists in `ops/`, not installed by deploy): `com.jokull.althingi-ingest-poll` (every 30 min
+  09:00–23:30; the code asks only when a day is due, docs/INGEST.md §5.1), `-nightly` (03:10), `-weekly` (Sun 02:00). Logs:
+  `~/althingi/logs/ingest-<kind>.log`. "poll: nothing due" and "nothing new: skipping derive + post" are the normal quiet lines.
+- Run one by hand (locks make it safe): `ssh mac-mini ~/Code/althingi/ops/ingest.sh poll|nightly|weekly`.
+- What the poll remembers: `psql "$DATABASE_URL" -c "select jsonb_pretty(value) from ingest_state where key = 'poll_days'"`.
+- **Never edit the code on the mini.** `ops/deploy-web.sh` is `rsync --delete`: on 2026-12-22 it erased fixes to the ingest that
+  lived only there (texts in the nightly run, no derive/post after an empty poll). Commit first, then deploy.
+
+### Watchdog alerts (`ops/watchdog.sh` every 15 min; rules in `watchProblems`, `src/schedule.ts`)
+A lasting problem is sent once per 24 h, a returning one at most once per 6 h. An empty queue or a recess is never a problem.
+See what it thinks now: `set -a; . ~/althingi/.env; set +a; bun scripts/ingest.ts watch` (no output = fine).
+
+| Alert | Means | Do |
+|---|---|---|
+| waiting | a speech has a text link but 12 h later no text, although runs passed | run `ingest.sh poll`; read its log. A 404 is asked again every 12 h |
+| stuck | a run holds the crawl lock and has not fetched for 30 min | `pgrep -fl scripts/ingest.ts`; kill that process, the next tick resumes |
+| poll / nightly / weekly | the run has not started (poll) or not succeeded | `launchctl list \| grep althingi`; run it by hand |
+| ingest | 403/429, crawler paused 24 h | look first; resume as described above |
+| db / web / disk | database, site or disk | as named |
+
 - `/healthz` reports `last_poll_at`, `last_dump_drop`, `unresolved_speakers`, `pending_texts`, `blocked_runs_24h`.
 - Session pages become immutable only when no text is pending AND ≥ 95 % of the session's A-mál have matter detail.
