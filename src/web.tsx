@@ -21,18 +21,32 @@ import { AgentsSection, McpPage } from "./agent-pages.tsx";
 import { KINDS, nameMatches, searchEntities, type Kind } from "./entities.ts";
 import { CommitteesIndexView, DayYearsView, DaysOfYearView, LatestSpeechesView, LawYearsView, LawsOfYearView, MembersIndexView, PartiesIndexView, SessionDocsView, SessionMattersView, SessionsIndexView, TopicsIndexView } from "./pages.tsx";
 import { committeesIndex, dayYears, daysOfYear, latestSpeeches, lawYears, lawsOfYear, membersIndex, partiesIndex, sessionDocs, sessionMatters, sessionsWith, topicsIndex } from "./indexes.ts";
-import { CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, NotFound, PartyPageView, Rows, SearchPage, SpeechPageView, type SearchView } from "./pages.tsx";
+import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, NotFound, ServerError, lawKnown, PartyPageView, Rows, SearchPage, SpeechPageView, type SearchView } from "./pages.tsx";
 
 const IMMUTABLE = "public, s-maxage=31536000, stale-while-revalidate=86400, stale-if-error=604800";
 const LIVE = "public, s-maxage=300, stale-while-revalidate=3600, stale-if-error=86400";
 const SEARCHY = "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=3600";
 
+const MISSING = "public, s-maxage=60";
+// No script-src/style-src: the pages use one inline script, inline style attributes and onfocus handlers.
+const SECURITY: [string, string][] = [
+  ["Strict-Transport-Security", "max-age=31536000"], // this host only: no includeSubDomains, no preload
+  ["X-Content-Type-Options", "nosniff"],
+  ["Referrer-Policy", "strict-origin-when-cross-origin"],
+  ["X-Frame-Options", "SAMEORIGIN"],
+  ["Content-Security-Policy", "base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"],
+  ["Permissions-Policy", "camera=(), geolocation=(), microphone=()"],
+];
+
 const asset = (p: string) => readFileSync(new URL(p, import.meta.url));
 const CSS = asset("../public/app.css");
 const HTMX = asset("../node_modules/htmx.org/dist/htmx.min.js");
 
-const html = (c: Context, node: Child, status: 200 | 404 = 200) =>
-  c.html("<!DOCTYPE html>" + String(node), status);
+const html = (c: Context, node: Child, status: 200 | 404 | 500 | 503 = 200) => {
+  // a 404 can become a page after the next ingest: say so, instead of leaving the TTL to the edge's default
+  if (status === 404) c.header("Cache-Control", MISSING);
+  return c.html("<!DOCTYPE html>" + String(node), status);
+};
 const num = (s: string | undefined): number | undefined => (s !== undefined && /^\d{1,9}$/.test(s) ? Number(s) : undefined);
 // Everyone is welcome to read and cite the pages; search result pages stay out of crawl indexes (infinite URL space),
 // except for user-triggered agents, which fetch on a person's behalf. robots.txt does not govern MCP clients.
@@ -61,6 +75,8 @@ export interface AppOpts { mcpRate?: RateOpts; mcpSql?: Sql }
 
 export function createApp(sql: Sql, opts: AppOpts = {}) {
   const app = new Hono();
+  // registered before etag, so a 304 and an error page carry the headers too
+  app.use("*", async (c, next) => { await next(); for (const [k, v] of SECURITY) c.res.headers.set(k, v); });
   app.use("*", etag({ weak: false }));
 
   // session state, refreshed once a minute: the latest session with data, and which sessions are complete
@@ -79,7 +95,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     c.header("Cache-Control", (await current()).complete.has(lthing) ? IMMUTABLE : LIVE);
   };
 
-  app.get("/app.css", (c) => c.body(CSS, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=86400" }));
+  app.get("/app.css", (c) => c.body(CSS, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": c.req.query("v") === CSS_V ? "public, max-age=31536000, immutable" : "public, max-age=86400" }));
   app.get("/htmx.min.js", (c) => c.body(HTMX, 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=86400" }));
   app.get("/robots.txt", (c) => c.text(ROBOTS, 200, { "Cache-Control": "public, max-age=3600" }));
 
@@ -104,7 +120,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   // HTML pages advertise their agent twins in a Link header too (llms.txt, MCP card, Markdown alternate)
   app.use("*", async (c, next) => {
     const path = new URL(c.req.url).pathname;
-    const alt = c.req.method === "GET" ? mdHref(path) : null;
+    let alt = c.req.method === "GET" ? mdHref(path) : null;
     // Accept: text/markdown (preferred over HTML) -> the .md twin. A redirect, not inline negotiation: the edge cache
     // does not key on Accept, so one URL must always carry one representation.
     const acc = c.req.header("accept") ?? "";
@@ -112,6 +128,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
       return c.redirect(`${alt}${new URL(c.req.url).search}`, 302);
     }
     await next();
+    if (c.res.status !== 200) alt = null; // no page, no Markdown twin
     if (c.res.headers.get("content-type")?.startsWith("text/html")) {
       c.res.headers.append("Link", `</llms.txt>; rel="help"; type="text/markdown", </mcp/server-card>; rel="service-meta"; type="application/mcp-server-card+json", </openapi.json>; rel="service-desc"${alt ? `, <${alt}>; rel="alternate"; type="text/markdown"` : ""}`);
       if (alt) c.res.headers.append("Vary", "Accept");
@@ -199,7 +216,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     return html(c, <HomePage stats={await corpusStats(sql)} lthing={st.seatLthing} parties={st.parties} agents={<AgentsSection />} jsonld={homeJsonLd(await corpusFacts(sql))} />);
   });
 
-  app.get("/um", (c) => { c.header("Cache-Control", IMMUTABLE); return html(c, <AboutPage />); });
+  app.get("/um", (c) => { c.header("Cache-Control", LIVE); return html(c, <AboutPage />); });
 
   // ---- search
   const readSearch = async (c: Context): Promise<{ p: SearchParams; base: string; q: string }> => {
@@ -517,7 +534,8 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     const year = num(c.req.param("year")), nr = num(c.req.param("nr"));
     if (year === undefined || nr === undefined || year < 1800 || year > 2100) return html(c, <NotFound what="Lögin fundust ekki." />, 404);
     c.header("Cache-Control", LIVE);
-    return html(c, <LawPageView l={await lawPage(sql, year, nr)} />);
+    const l = await lawPage(sql, year, nr);
+    return html(c, <LawPageView l={l} />, lawKnown(l) ? 200 : 404);
   });
 
   app.get("/thingmenn/:id", async (c) => {
@@ -547,7 +565,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     const d = date ? await dayPage(sql, date) : null;
     if (!d) return html(c, <NotFound what="Enginn þingfundur fannst þennan dag." />, 404);
     // an empty day is a 404 (no sitting), but still renders the neighbours so the page is navigable
-    if (d.total === 0) { c.header("Cache-Control", LIVE); return html(c, <DayPageView d={d} />, 404); }
+    if (d.total === 0) return html(c, <DayPageView d={d} />, 404);
     const complete = (await current()).complete;
     c.header("Cache-Control", d.groups.every((g) => complete.has(g.lthing)) ? IMMUTABLE : LIVE);
     return html(c, <DayPageView d={d} />);
@@ -597,6 +615,16 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   });
 
   app.notFound((c) => html(c, <NotFound what="Síðan fannst ekki." />, 404));
-  app.onError((e, c) => { console.error(e); return c.text("Villa kom upp. Reyndu aftur síðar.", 500); });
+  app.onError((e, c) => {
+    console.error(e);
+    c.header("Cache-Control", "no-store");
+    // a statement timeout (cold cache, busy Postgres) passes: 503 + Retry-After makes a crawler come back, not drop the page
+    const status = (e as { code?: string }).code === "57014" ? 503 : 500;
+    if (status === 503) c.header("Retry-After", "60");
+    const path = new URL(c.req.url).pathname;
+    // htmx partials, feeds and exports keep a plain body
+    if (/\.\w+$|\/atom$|^\/leit\/|^\/mcp|^\/healthz/.test(path)) return c.text("Villa kom upp. Reyndu aftur síðar.", status);
+    return html(c, <ServerError />, status);
+  });
   return app;
 }

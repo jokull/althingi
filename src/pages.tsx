@@ -10,11 +10,12 @@ import { partyHref } from "./party-ids.ts";
 import type { DocRow, LawRow, MemberRow, PartyRow, SessionRow } from "./indexes.ts";
 import type { SearchResult, SpeechHit } from "./search.ts";
 import type { Suggestion } from "./suggest.ts";
+import { type Crumb, SITE, breadcrumbs, clip, count, headTitle, speechDescription } from "./seo.ts";
 
 /** cache-busting version for the stylesheet (it is served with a day-long max-age) */
-const CSS_V = createHash("sha1").update(readFileSync(new URL("../public/app.css", import.meta.url))).digest("hex").slice(0, 10);
+export const CSS_V = createHash("sha1").update(readFileSync(new URL("../public/app.css", import.meta.url))).digest("hex").slice(0, 10);
 
-export const SITE = process.env.SITE_URL ?? "https://althingi.solberg.is";
+export { SITE };
 const MONTHS = ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"];
 
 /** "2026-06-12" -> "12. júní 2026" */
@@ -93,9 +94,20 @@ const Party = ({ name, plain }: { name: string | null | undefined; plain?: boole
 
 // ---------------------------------------------------------------- layout
 
-interface LayoutProps { title: string; desc?: string; canonical?: string; q?: string; jsonld?: object; wide?: boolean; children?: Child; md?: string }
+interface LayoutProps {
+  title: string; desc?: string;
+  /** site path; leave out on an error page (no canonical, og:url or Markdown alternate then) */
+  canonical?: string;
+  q?: string; jsonld?: object; wide?: boolean; children?: Child; md?: string;
+  /** the path down to this page, for BreadcrumbList */
+  crumbs?: Crumb[];
+  ogType?: "website" | "article" | "profile"; published?: string;
+  /** an Atom feed for this page, besides the site-wide one */
+  feed?: { href: string; title: string };
+  noindex?: boolean;
+}
 
-/** Typeahead keys (↑ ↓ Enter Esc), "/" to focus search, copy buttons. Delegated, so it survives hx-boost swaps. */
+/** Typeahead keys (↑ ↓ Enter Esc), "/" to focus search, copy buttons, and showing 404/500 pages reached by a boosted link (htmx drops them). Delegated, so it survives hx-boost swaps. */
 const UI_JS = `(()=>{if(window.__ui)return;window.__ui=1;var D=document;
 var box=function(){return D.getElementById('sug')},inp=function(){return D.getElementById('q')};
 var opts=function(){var b=box();return b?[].slice.call(b.querySelectorAll('[role=option]')):[]};
@@ -112,6 +124,7 @@ D.addEventListener('keydown',function(e){var t=e.target;
   return}
  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!t.isContentEditable){var q=inp();if(q){e.preventDefault();q.focus();q.select()}}});
 D.addEventListener('htmx:afterSwap',function(e){if(e.target.id==='sug'){var q=inp();if(q)q.setAttribute('aria-expanded',opts().length?'true':'false')}});
+D.addEventListener('htmx:beforeSwap',function(e){var d=e.detail;if(d.boosted&&d.xhr.status>=400&&/^text\\/html/.test(d.xhr.getResponseHeader('content-type')||'')){d.shouldSwap=true;d.isError=false}});
 D.addEventListener('mousemove',function(e){var o=e.target.closest&&e.target.closest('#sug [role=option]');if(o)sel(opts().indexOf(o))});
 D.addEventListener('focusout',function(e){if(e.target.id==='q')setTimeout(function(){var a=D.activeElement;if(!a||!a.closest||!a.closest('.omni'))close()},150)});
 D.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[data-copy]');if(!c)return;
@@ -121,9 +134,9 @@ D.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest(
 
 /** The Markdown twin of a page path, when it has one (see md-routes.ts). */
 export const mdHref = (path: string): string | null =>
-  path === "/" ? "/index.md" : /^\/(raedur|mal|thingmenn|log|dagar|flokkar|thingskjol)\/[^.]+$/.test(path) && !/\/(umraeda|atom)$/.test(path) || path === "/um" || path === "/mcp" ? `${path}.md` : null;
+  path === "/" ? "/index.md" : /^\/(?:raedur\/[^/.]+|mal\/\d+\/[ab]\/\d+|thingmenn\/\d+|flokkar\/\d+|log\/\d{4}\/\d+|thingskjol\/\d+\/\d+|dagar\/\d{4}-\d{2}-\d{2}|um|mcp)$/.test(path) ? `${path}.md` : null;
 
-export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md }: LayoutProps) => (
+export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md, crumbs, ogType, published, feed, noindex }: LayoutProps) => (
   <html lang="is">
     <head>
       <meta charset="utf-8" />
@@ -133,7 +146,19 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md }
       <meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
       <title>{title}</title>
       {desc && <meta name="description" content={desc} />}
+      {noindex && <meta name="robots" content="noindex" />}
       {canonical && <link rel="canonical" href={`${SITE}${canonical}`} />}
+      {/* link previews: text only until an og:image design is approved */}
+      <meta property="og:site_name" content="Alþingi · leit" />
+      <meta property="og:locale" content="is_IS" />
+      <meta property="og:type" content={ogType ?? "website"} />
+      <meta property="og:title" content={title} />
+      {desc && <meta property="og:description" content={desc} />}
+      {canonical && <meta property="og:url" content={`${SITE}${canonical}`} />}
+      {published && <meta property="article:published_time" content={published} />}
+      <meta name="twitter:card" content="summary" />
+      {feed && <link rel="alternate" type="application/atom+xml" href={feed.href} title={feed.title} />}
+      <link rel="alternate" type="application/atom+xml" href="/nyjast/atom" title="Nýjustu ræður á Alþingi" />
       {(md ?? (canonical ? mdHref(canonical) : null)) && <link rel="alternate" type="text/markdown" href={md ?? mdHref(canonical!)!} />}
       {/* agent discovery: llms.txt, MCP connect docs, server card, OpenAPI (RFC 8631 link relations) */}
       <link rel="help" type="text/markdown" href="/llms.txt" title="llms.txt" />
@@ -144,7 +169,7 @@ export const Layout = ({ title, desc, canonical, q, jsonld, wide, children, md }
       <script src="/htmx.min.js" defer></script>
       <script>{raw(UI_JS)}</script>
       <script type="speculationrules">{raw(JSON.stringify({ prefetch: [{ where: { href_matches: "/raedur/*" }, eagerness: "moderate" }, { where: { href_matches: "/mal/*" }, eagerness: "moderate" }, { where: { href_matches: "/thingmenn/*" }, eagerness: "moderate" }] }))}</script>
-      {jsonld && <script type="application/ld+json">{raw(JSON.stringify(jsonld).replace(/</g, "\\u003c"))}</script>}
+      {[jsonld, crumbs && breadcrumbs(crumbs)].filter(Boolean).map((j) => <script type="application/ld+json">{raw(JSON.stringify(j).replace(/</g, "\\u003c"))}</script>)}
     </head>
     <body hx-boost="true">
       <a class="skip" href="#main">Beint í efni</a>
@@ -439,7 +464,9 @@ export const SearchPage = ({ v }: { v: SearchView }) => {
     : [];
   const empty = r.hits.length === 0 && (!e || KINDS.every((k) => e[k.id].length === 0));
   return (
-    <Layout title={`${v.asked ?? v.q} – leit í ræðum Alþingis`} q={v.asked ?? v.q} canonical={`/leit?q=${encodeURIComponent(v.asked ?? v.q)}`} wide>
+    <Layout title={`${v.asked ?? v.q} – leit í ræðum Alþingis`} q={v.asked ?? v.q} canonical={`/leit?${v.baseQuery}`} noindex wide
+      desc="Ræður, þingmál, þingmenn og lög sem leitin finnur. Allar beygingarmyndir orðanna eru teknar með."
+      feed={v.q.trim() ? { href: `/leit/atom?${v.baseQuery}`, title: `Leit: ${v.q}` } : undefined}>
       <div class="sr-head">
         <h1 class="sr-q">{v.asked ? <>„{v.asked}“</> : v.q ? <>„{v.q}“</> : "Leit"}</h1>
         {v.interpreted && v.interpreted.length > 0 && (
@@ -538,13 +565,18 @@ export const SpeechPageView = ({ s }: { s: SpeechPage }) => {
   const cite = citation(s);
   return (
     <Layout
-      title={`${s.memberName} – ${s.type} ${fmtDate(s.date)}${s.matter?.title ? ` – ${s.matter.title}` : ""}`}
-      desc={s.paragraphs[0]?.text.slice(0, 200)}
-      canonical={`/raedur/${s.id}`}
+      title={`${s.memberName} – ${s.type} ${fmtDateTime(s.started)}${s.matter?.title ? ` – ${headTitle(s.matter.title)}` : ""}`}
+      desc={s.paragraphs.length ? speechDescription(s.paragraphs.map((p) => p.text)) : undefined}
+      canonical={`/raedur/${s.id}`} noindex={s.paragraphs.length === 0} ogType="article" published={`${s.started.replace(" ", "T")}Z`}
+      crumbs={s.matter
+        ? [["Þingmál", "/mal"], [`${s.matter.lthing}. þing`, `/mal/${s.matter.lthing}`], [headTitle(s.matter.title ?? `${s.matter.nr}. mál`), matterUrl(s.matter.lthing, s.matter.cls, s.matter.nr)], [`${s.memberName}, ${s.type}`, `/raedur/${s.id}`]]
+        : [["Þingdagar", "/dagar"], [s.date.slice(0, 4), `/dagar/${s.date.slice(0, 4)}`], [fmtDate(s.date), `/dagar/${s.date}`], [`${s.memberName}, ${s.type}`, `/raedur/${s.id}`]]}
       jsonld={{
-        "@context": "https://schema.org", "@type": "CreativeWork", name: `${s.type} – ${s.memberName}, ${fmtDate(s.date)}`,
-        author: { "@type": "Person", name: s.memberName }, datePublished: s.date, inLanguage: "is", url: `${SITE}/raedur/${s.id}`,
-        isBasedOn: "https://www.althingi.is", license: "https://www.althingi.is",
+        "@context": "https://schema.org", "@type": "CreativeWork", name: `${s.type} – ${s.memberName}, ${fmtDateTime(s.started)}`,
+        author: { "@type": "Person", name: s.memberName, ...(s.memberId === null ? {} : { url: `${SITE}/thingmenn/${s.memberId}` }) },
+        datePublished: s.date, inLanguage: "is", url: `${SITE}/raedur/${s.id}`,
+        ...(s.matter?.title ? { about: { "@type": "Thing", name: headTitle(s.matter.title), url: `${SITE}${matterUrl(s.matter.lthing, s.matter.cls, s.matter.nr)}` } } : {}),
+        ...(s.althingiUrl ? { isBasedOn: s.althingiUrl } : {}),
       }}
     >
       <article class="speech">
@@ -614,6 +646,13 @@ const VoteBar = ({ yes, no, abstain }: { yes: number | null; no: number | null; 
   );
 };
 
+const matterDescription = (m: MatterPage): string => clip([
+  `${m.typeLabel ? headTitle(m.typeLabel) : m.cls === "B" ? "Dagskrárliður (B-mál)" : "Þingmál"}, ${m.nr}. mál á ${m.lthing}. þingi.`,
+  m.subtitle ? `${headTitle(m.subtitle).replace(/\.$/, "")}.` : "",
+  m.statusText ? `Staða: ${m.statusText.replace(/\.$/, "")}.` : "",
+  `Í safninu: ${[count(m.speechCount, "ræða", "ræður"), m.documents.length ? count(m.documents.length, "þingskjal", "þingskjöl") : "", m.votes.length ? count(m.votes.length, "atkvæðagreiðsla", "atkvæðagreiðslur") : ""].filter(Boolean).join(", ")}.`,
+].filter(Boolean).join(" "), 300);
+
 export const MatterPageView = ({ m, x }: { m: MatterPage; x?: MatterExtras }) => {
   const url = matterUrl(m.lthing, m.cls, m.nr);
   const byStage = new Map<string, MatterPage["speeches"]>();
@@ -622,7 +661,14 @@ export const MatterPageView = ({ m, x }: { m: MatterPage; x?: MatterExtras }) =>
     byStage.set(k, [...(byStage.get(k) ?? []), s]);
   }
   return (
-    <Layout title={`${m.title} – ${m.nr}. mál á ${m.lthing}. þingi`} desc={m.statusText ?? undefined} canonical={url}>
+    <Layout title={`${headTitle(m.title)} – ${m.nr}. mál á ${m.lthing}. þingi${m.cls === "B" ? " (B-mál)" : ""}`} canonical={url} ogType="article"
+      desc={matterDescription(m)} feed={{ href: `${url}/atom`, title: `Nýtt í málinu: ${headTitle(m.title)}` }}
+      crumbs={[["Þingmál", "/mal"], [`${m.lthing}. þing`, `/mal/${m.lthing}`], [headTitle(m.title), url]]}
+      jsonld={m.cls === "A" && /^frumvarp/i.test(m.typeLabel ?? "") ? {
+        "@context": "https://schema.org", "@type": "Legislation", name: headTitle(m.title), legislationType: m.typeLabel,
+        legislationIdentifier: `${m.nr}. mál á ${m.lthing}. löggjafarþingi`, inLanguage: "is", url: `${SITE}${url}`, sameAs: m.althingiUrl,
+        ...(m.laws.length ? { legislationChanges: m.laws.map((l) => ({ "@type": "Legislation", name: `Lög nr. ${l.nr}/${l.year}`, legislationIdentifier: `${l.nr}/${l.year}`, url: `${SITE}/log/${l.year}/${l.nr}` })) } : {}),
+      } : undefined}>
       <header class="page-head">
         <p class="crumbs">{m.nr}. mál á {m.lthing}. þingi {m.typeLabel && <span class="tag">{m.typeLabel}</span>} {m.cls === "B" && <span class="tag">B-mál</span>}</p>
         <h1>{m.title}</h1>
@@ -731,12 +777,19 @@ export const MatterPageView = ({ m, x }: { m: MatterPage; x?: MatterExtras }) =>
 
 // ---------------------------------------------------------------- law, member, party, day, home, about
 
+/** false for a year/number we know nothing about: the page still links to althingi.is, but is served as a 404 */
+export const lawKnown = (l: LawPage): boolean => l.law !== null || l.matters.length > 0 || l.amendedBy.length > 0 || l.amends.length > 0;
+
 export const LawPageView = ({ l }: { l: LawPage }) => {
   const { year, nr, law, matters } = l;
   const label = `Lög nr. ${nr}/${year}`;
+  const known = lawKnown(l);
   return (
-    <Layout title={law ? `${law.title} (${label})` : `${label} – mál sem breyttu þeim`} canonical={`/log/${year}/${nr}`}
-      jsonld={law ? { "@context": "https://schema.org", "@type": "Legislation", name: law.title, legislationIdentifier: `${nr}/${year}`, url: `${SITE}/log/${year}/${nr}` } : undefined}>
+    <Layout title={law ? `${law.title} (${label})` : `${label} – mál sem breyttu þeim`} canonical={known ? `/log/${year}/${nr}` : undefined}
+      desc={known ? clip([law ? `${label}: ${law.title}.` : `${label}, ekki í gildandi lagasafni.`, law?.inForce ? `${law.inForce.replace(/\.$/, "")}.` : "",
+        `Í safninu: ${count(matters.length, "þingmál sem breytir lögunum", "þingmál sem breyta lögunum")}${l.amendedBy.length ? ` og ${count(l.amendedBy.length, "breytingarlög", "breytingarlög")}` : ""}.`].filter(Boolean).join(" "), 300) : undefined}
+      crumbs={law ? [["Lög", "/log"], [`Lög frá ${year}`, `/log/${year}`], [law.title, `/log/${year}/${nr}`]] : undefined}
+      jsonld={law ? { "@context": "https://schema.org", "@type": "Legislation", name: law.title, legislationIdentifier: `${nr}/${year}`, inLanguage: "is", url: `${SITE}/log/${year}/${nr}`, sameAs: lawUrl(year, nr) } : undefined}>
       <header class="page-head">
         <p class="crumbs">Lög{law?.chapter ? ` · ${law.chapter}` : ""}</p>
         <h1>{law?.title ?? label}</h1>
@@ -779,8 +832,12 @@ export const MemberPageView = ({ m }: { m: MemberPage }) => {
   const latest = [...m.seats].reverse().find((s) => s.party);
   const sessions = [...new Set(m.seats.map((s) => s.lthing))].sort((a, b) => a - b);
   return (
-    <Layout title={`${m.name} – ræður á Alþingi`} canonical={`/thingmenn/${m.id}`}
-      jsonld={{ "@context": "https://schema.org", "@type": "Person", name: m.name, ...(m.born ? { birthDate: m.born } : {}) }}>
+    <Layout title={`${m.name} – ræður á Alþingi`} canonical={`/thingmenn/${m.id}`} ogType="profile"
+      desc={[`${[m.name, latest?.party, latest?.constituency].filter(Boolean).join(", ")}.`,
+        sessions.length ? `Þingseta: ${sessions.length === 1 ? `${sessions[0]}. þing` : `${sessions[0]}.–${sessions[sessions.length - 1]}. þing`}.` : "",
+        `${count(m.speechCount, "ræða", "ræður")} í safninu, nýjustu ræður fyrst.`].filter(Boolean).join(" ")}
+      crumbs={[["Þingmenn", "/thingmenn"], [m.name, `/thingmenn/${m.id}`]]}
+      jsonld={{ "@context": "https://schema.org", "@type": "Person", name: m.name, ...(m.born ? { birthDate: m.born } : {}), url: `${SITE}/thingmenn/${m.id}`, sameAs: m.althingiUrl }}>
       <header class="profile" style={pc(latest?.party)}>
         <Avatar name={m.name} party={latest?.party} size="l" />
         <div class="pr-b">
@@ -834,7 +891,9 @@ export const PartyPageView = ({ p }: { p: PartyPage }) => {
   const others = p.members.filter((m) => !m.sitting);
   const max = Math.max(1, ...p.top.map((t) => t.speeches));
   return (
-    <Layout title={`${p.name} – þingmenn og ræður`} canonical={`/flokkar/${p.id}`} wide>
+    <Layout title={`${headTitle(p.name)} – þingmenn og ræður`} canonical={`/flokkar/${p.id}`} wide
+      desc={`${headTitle(p.name)} á Alþingi: ${p.lthing ? `${count(sitting.length, "þingmaður", "þingmenn")} á ${p.lthing}. þingi, ` : ""}${count(p.speechCount, "ræða", "ræður")} í safninu. Þingmenn flokksins, hverjir hafa flutt flestar ræður og nýjustu ræðurnar.`}
+      crumbs={[["Flokkar", "/flokkar"], [headTitle(p.name), `/flokkar/${p.id}`]]}>
       <header class="profile" style={pc(p.name)}>
         <PartyMark name={p.name} size="l" />
         <div class="pr-b">
@@ -897,7 +956,9 @@ export const PartyPageView = ({ p }: { p: PartyPage }) => {
 };
 
 export const DayPageView = ({ d }: { d: DayPage }) => (
-  <Layout title={`Ræður ${fmtDate(d.date)}`} canonical={`/dagar/${d.date}`}>
+  <Layout title={`Ræður á Alþingi ${fmtDate(d.date)}`} canonical={d.total ? `/dagar/${d.date}` : undefined}
+    desc={d.total ? clip(`${count(d.total, "ræða", "ræður")} á Alþingi ${fmtDate(d.date)}.${d.groups.some((g) => g.title) ? ` Á dagskrá: ${d.groups.flatMap((g) => (g.title ? [headTitle(g.title)] : [])).join("; ")}.` : ""}`, 300) : undefined}
+    crumbs={d.total ? [["Þingdagar", "/dagar"], [d.date.slice(0, 4), `/dagar/${d.date.slice(0, 4)}`], [fmtDate(d.date), `/dagar/${d.date}`]] : undefined}>
     <header class="page-head">
       <p class="crumbs">Þingdagur</p>
       <h1>{fmtDate(d.date)}</h1>
@@ -950,7 +1011,7 @@ const spectrum = (name: string) => { const i = SPECTRUM.indexOf(name); return i 
 export const HomePage = ({ stats, lthing, parties, agents, jsonld }: { stats: { speeches: number; from: string | null; to: string | null }; lthing?: number; parties?: { id: number; name: string; seats: number }[]; agents?: Child; jsonld?: object }) => {
   const seated = [...(parties ?? [])].sort((a, b) => spectrum(a.name) - spectrum(b.name));
   return (
-    <Layout title="Leit í ræðum Alþingis" desc="Hröð leit í ræðum Alþingis sem finnur allar beygingarmyndir orða." canonical="/" jsonld={jsonld}>
+    <Layout title="Leit í ræðum Alþingis" desc="Leitaðu í ræðum á Alþingi frá 1991 og finndu þingmál, þingmenn, atkvæðagreiðslur og lög. Leitin finnur allar beygingarmyndir orða." canonical="/" jsonld={jsonld}>
       <section class="hero">
         <h1>Leit í ræðum Alþingis</h1>
         <p class="lede">Finnur allar beygingarmyndir orðs: „hestinum“ finnur „hestur“. Leitaðu líka að þingmönnum, flokkum, málum og lögum.</p>
@@ -983,7 +1044,7 @@ export const HomePage = ({ stats, lthing, parties, agents, jsonld }: { stats: { 
 };
 
 export const AboutPage = () => (
-  <Layout title="Um vefinn" canonical="/um">
+  <Layout title="Um vefinn – leit í ræðum Alþingis" canonical="/um" desc="Hvaðan gögnin koma, hvað safnið nær yfir, hvað er áætlað og orðskýringar á heitum sem notuð eru um þingstörf.">
     <article class="doc">
       <h1>Um vefinn</h1>
       <p class="lede">Leitarvél yfir ræður Alþingis með íslenskri beygingargreiningu (<a href="https://github.com/jokull/lemma-is">lemma-is</a>).</p>
@@ -1013,11 +1074,20 @@ export const NotFound = ({ what }: { what: string }) => (
     <div class="doc"><h1>Fannst ekki</h1><p class="lede">{what}</p><p><a class="btn" href="/">Á forsíðu</a></p></div>
   </Layout>
 );
+/** 500 and 503: same frame as NotFound; reads nothing from the database */
+export const ServerError = () => (
+  <Layout title="Villa kom upp">
+    <div class="doc"><h1>Villa kom upp</h1><p class="lede">Ekki tókst að sækja síðuna. Reyndu aftur eftir smástund.</p><p><a class="btn" href="/">Á forsíðu</a></p></div>
+  </Layout>
+);
 
 // ---------------------------------------------------------------- document, topic, committee, transcript
 
 export const DocPageView = ({ d }: { d: DocPage }) => (
-  <Layout title={`Þingskjal ${d.nr} á ${d.lthing}. þingi – ${d.type}`} canonical={`/thingskjol/${d.lthing}/${d.nr}`}>
+  <Layout title={`Þingskjal ${d.nr} á ${d.lthing}. þingi – ${d.type}${d.matter?.title ? `: ${headTitle(d.matter.title)}` : ""}`} canonical={`/thingskjol/${d.lthing}/${d.nr}`}
+    desc={clip([`Þingskjal ${d.nr} á ${d.lthing}. þingi: ${d.type}.`, d.issued ? `Útbýtt ${fmtDate(d.issued)}.` : "", d.matter ? `${d.matter.nr}. mál${d.matter.title ? `, ${headTitle(d.matter.title)}` : ""}.` : "",
+      d.votes.length ? `${count(d.votes.length, "atkvæðagreiðsla", "atkvæðagreiðslur")} um skjalið.` : "", "Tenglar á skjalið á vef Alþingis."].filter(Boolean).join(" "), 300)}
+    crumbs={[["Þingskjöl", "/thingskjol"], [`${d.lthing}. þing`, `/thingskjol/${d.lthing}`], [`Þingskjal ${d.nr}`, `/thingskjol/${d.lthing}/${d.nr}`]]}>
     <header class="page-head">
       <p class="crumbs">Þingskjal {d.nr} á {d.lthing}. þingi <span class="tag">{d.type}</span></p>
       <h1>{d.matter?.title ?? `Þingskjal ${d.nr}`}</h1>
@@ -1051,7 +1121,8 @@ const MatterRows = ({ ms, extra }: { ms: ListedMatter[]; extra?: (m: ListedMatte
 export const TopicPageView = ({ t }: { t: { id: number; name: string; parent: string | null; description: string | null; matters: ListedMatter[] } }) => {
   const laws = t.matters.filter((m) => /lög frá Alþingi/i.test(m.status ?? ""));
   return (
-    <Layout title={`${t.name} – mál í efnisflokknum`} canonical={`/efni/${t.id}`}>
+    <Layout title={`${t.name} – þingmál í efnisflokknum`} canonical={`/efni/${t.id}`} crumbs={[["Efnisflokkar", "/efni"], [t.name, `/efni/${t.id}`]]}
+      desc={clip(`Þingmál á Alþingi í efnisflokknum ${t.name}${t.description ? ` (${t.description})` : ""}: ${t.matters.length} mál, nýjustu þing fyrst.`, 300)}>
       <header class="page-head">
         <p class="crumbs">Efnisflokkur{t.parent ? ` · ${t.parent}` : ""}</p>
         <h1>{t.name}</h1>
@@ -1069,7 +1140,8 @@ export const CommitteePageView = ({ c, today }: { c: { id: number; name: string;
   const rest = c.matters.filter((m) => !(m.due && m.due >= today));
   const ex = (m: ListedMatter) => { const x = m as CommitteeMatter; return `${x.due ? ` · frestur ${fmtDate(x.due)}` : ""} · ${x.requests} beiðnir · ${x.submissions} erindi`; };
   return (
-    <Layout title={`${c.name} – umsagnir og frestir`} canonical={`/nefndir/${c.id}`}>
+    <Layout title={`${headTitle(c.name)} – umsagnir og frestir`} canonical={`/nefndir/${c.id}`} crumbs={[["Nefndir", "/nefndir"], [headTitle(c.name), `/nefndir/${c.id}`]]}
+      desc={`${headTitle(c.name)} Alþingis: umsagnafrestir, umsagnabeiðnir og erindi í ${count(c.matters.length, "máli", "málum")}.`}>
       <header class="page-head">
         <p class="crumbs">Fastanefnd</p>
         <h1>{c.name}</h1>
@@ -1088,7 +1160,9 @@ export const CommitteePageView = ({ c, today }: { c: { id: number; name: string;
 export const TranscriptView = ({ m, speeches }: { m: MatterPage; speeches: TranscriptSpeech[] }) => {
   let stage = "";
   return (
-    <Layout title={`Umræðan um ${m.nr}. mál – ${m.title}`} canonical={`${matterUrl(m.lthing, m.cls, m.nr)}/umraeda`}>
+    <Layout title={`Umræðan um ${m.nr}. mál á ${m.lthing}. þingi${m.cls === "B" ? " (B-mál)" : ""} – ${headTitle(m.title)}`} canonical={`${matterUrl(m.lthing, m.cls, m.nr)}/umraeda`} ogType="article"
+      desc={clip(`Öll umræðan á Alþingi í tímaröð á einni síðu: ${count(speeches.length, "ræða", "ræður")}. ${headTitle(m.title)}, ${m.nr}. mál á ${m.lthing}. þingi.`, 300)}
+      crumbs={[["Þingmál", "/mal"], [`${m.lthing}. þing`, `/mal/${m.lthing}`], [headTitle(m.title), matterUrl(m.lthing, m.cls, m.nr)], ["Umræðan", `${matterUrl(m.lthing, m.cls, m.nr)}/umraeda`]]}>
       <article class="speech transcript">
         <header class="page-head">
           <p class="crumbs"><a href={matterUrl(m.lthing, m.cls, m.nr)}>{m.nr}. mál á {m.lthing}. þingi</a></p>
@@ -1159,7 +1233,7 @@ export const PartiesIndexView = ({ rows, lthing }: { rows: PartyRow[]; lthing: n
       {r.seats > 0 && <span class="erow-s">{r.seats} sæti</span>}</a>
   );
   return (
-    <Layout title="Stjórnmálaflokkar á Alþingi" canonical="/flokkar">
+    <Layout title="Stjórnmálaflokkar á Alþingi" canonical="/flokkar" desc={`Þingflokkar á ${lthing}. þingi og fyrri flokkar á Alþingi, með fjölda þingsæta, þingmanna og ræðna.`}>
       <IndexHead title="Flokkar" lede={<>Þingflokkar í safninu. Sæti eru talin í lok {lthing}. þings; ræður teljast til flokksins sem þingmaðurinn sat fyrir á ræðudegi.</>} />
       <section><h2>Á {lthing}. þingi <span class="n">{now.length}</span></h2><div class="klist">{now.map(row)}</div></section>
       {before.length > 0 && <section><h2>Fyrri flokkar <span class="n">{before.length}</span></h2><div class="klist">{before.map(row)}</div></section>}
@@ -1173,7 +1247,7 @@ export const MembersIndexView = ({ rows, lthing }: { rows: MemberRow[]; lthing: 
     .map((p) => ({ p, ms: now.filter((r) => (r.party ?? "utan þingflokka") === p) })).sort((a, b) => b.ms.length - a.ms.length || a.p.localeCompare(b.p, "is"));
   const span = (r: MemberRow) => (r.first === r.last ? `${r.last}. þing` : `${r.first}.–${r.last}. þing`);
   return (
-    <Layout title="Þingmenn á Alþingi" canonical="/thingmenn" wide>
+    <Layout title="Þingmenn á Alþingi" canonical="/thingmenn" wide desc={`Þingmenn á ${lthing}. þingi eftir flokkum og fyrri þingmenn og varaþingmenn, með kjördæmi, þingsetu og ræðum.`}>
       <IndexHead title="Þingmenn" lede={<>{now.length} sitja í lok {lthing}. þings. Alls {n(rows.length)} þingmenn og varaþingmenn með þingsetu í safninu.</>} />
       <div class="cols">
         {groups.map((g) => (
@@ -1196,7 +1270,7 @@ export const MembersIndexView = ({ rows, lthing }: { rows: MemberRow[]; lthing: 
 export const SessionsIndexView = ({ kind, rows }: { kind: "mal" | "thingskjol"; rows: SessionRow[] }) => {
   const t = kind === "mal" ? { title: "Þingmál", unit: "mál", lede: "Öll þingmál eftir löggjafarþingum, nýjast fyrst." } : { title: "Þingskjöl", unit: "skjöl", lede: "Öll þingskjöl eftir löggjafarþingum, nýjast fyrst." };
   return (
-    <Layout title={`${t.title} eftir þingum`} canonical={`/${kind}`}>
+    <Layout title={`${t.title} á Alþingi eftir þingum`} canonical={`/${kind}`} desc={t.lede}>
       <IndexHead title={t.title} lede={t.lede} />
       <LinkBars rows={rows.map((s) => ({ href: `/${kind}/${s.lthing}`, label: sessionLabel(s), value: `${n(s.n)} ${t.unit}` }))} />
     </Layout>
@@ -1206,7 +1280,8 @@ export const SessionsIndexView = ({ kind, rows }: { kind: "mal" | "thingskjol"; 
 export const SessionMattersView = ({ s, matters }: { s: SessionRow; matters: ListedMatter[] }) => {
   const a = matters.filter((m) => m.cls === "A"), b = matters.filter((m) => m.cls === "B");
   return (
-    <Layout title={`Þingmál á ${s.lthing}. þingi (${s.period})`} canonical={`/mal/${s.lthing}`}>
+    <Layout title={`Þingmál á ${s.lthing}. þingi (${s.period})`} canonical={`/mal/${s.lthing}`} crumbs={[["Þingmál", "/mal"], [`${s.lthing}. þing`, `/mal/${s.lthing}`]]}
+      desc={`Öll þingmál á ${s.lthing}. löggjafarþingi (${s.period}): ${n(a.length)} A-mál (svo sem frumvörp, tillögur og fyrirspurnir) og ${n(b.length)} B-mál, með stöðu hvers máls.`}>
       <IndexHead crumbs={<><a href="/mal">Þingmál</a> · {s.period}</>} title={`${s.lthing}. þing`} lede={<>{n(a.length)} A-mál og {n(b.length)} B-mál. <a href={`/thingskjol/${s.lthing}`}>Þingskjöl þingsins</a></>} />
       {matters.length === 0 && <p class="empty">Engin mál skráð á þessu þingi í safninu.</p>}
       {a.length > 0 && <section><h2>A-mál <span class="n">{n(a.length)}</span></h2><MatterRows ms={a} /></section>}
@@ -1216,7 +1291,8 @@ export const SessionMattersView = ({ s, matters }: { s: SessionRow; matters: Lis
 };
 
 export const SessionDocsView = ({ s, docs }: { s: SessionRow; docs: DocRow[] }) => (
-  <Layout title={`Þingskjöl á ${s.lthing}. þingi (${s.period})`} canonical={`/thingskjol/${s.lthing}`}>
+  <Layout title={`Þingskjöl á ${s.lthing}. þingi (${s.period})`} canonical={`/thingskjol/${s.lthing}`} crumbs={[["Þingskjöl", "/thingskjol"], [`${s.lthing}. þing`, `/thingskjol/${s.lthing}`]]}
+    desc={`${count(docs.length, "þingskjal", "þingskjöl")} á ${s.lthing}. löggjafarþingi (${s.period}): númer, tegund, mál og útbýtingardagur.`}>
     <IndexHead crumbs={<><a href="/thingskjol">Þingskjöl</a> · {s.period}</>} title={`${s.lthing}. þing`} lede={<>{n(docs.length)} þingskjöl. <a href={`/mal/${s.lthing}`}>Þingmál þingsins</a></>} />
     {docs.length === 0 && <p class="empty">Engin þingskjöl skráð á þessu þingi í safninu.</p>}
     {docs.length > 0 && (
@@ -1233,7 +1309,7 @@ export const SessionDocsView = ({ s, docs }: { s: SessionRow; docs: DocRow[] }) 
 );
 
 export const LawYearsView = ({ rows }: { rows: { year: number; n: number }[] }) => (
-  <Layout title="Lagasafn eftir árum" canonical="/log">
+  <Layout title="Gildandi lög eftir árum" canonical="/log" desc="Gildandi lög í lagasafni Alþingis eftir ári, með þingmálum og lögum sem hafa breytt þeim.">
     <IndexHead title="Lög" lede={<>Gildandi lög í lagasafni Alþingis, eftir ári laganna. Alls {n(rows.reduce((a, r) => a + r.n, 0))} lög.</>} />
     {rows.length === 0 && <p class="empty">Lagasafnið hefur ekki verið sótt enn.</p>}
     <LinkBars rows={rows.map((r) => ({ href: `/log/${r.year}`, label: String(r.year), value: `${r.n} lög` }))} />
@@ -1241,7 +1317,7 @@ export const LawYearsView = ({ rows }: { rows: { year: number; n: number }[] }) 
 );
 
 export const LawsOfYearView = ({ year, rows }: { year: number; rows: LawRow[] }) => (
-  <Layout title={`Lög frá ${year}`} canonical={`/log/${year}`}>
+  <Layout title={`Gildandi lög frá ${year}`} canonical={`/log/${year}`} crumbs={[["Lög", "/log"], [`Lög frá ${year}`, `/log/${year}`]]} desc={`Lög frá árinu ${year} í gildandi lagasafni Alþingis, alls ${rows.length}, með þingmálum og lögum sem hafa breytt þeim.`}>
     <IndexHead crumbs={<a href="/log">Lög</a>} title={`Lög frá ${year}`} lede={`${rows.length} lög í gildandi lagasafni.`} />
     <div class="klist">{rows.map((l) => (
       <a class="erow k-log" href={`/log/${l.year}/${l.nr}`}>
@@ -1257,7 +1333,7 @@ export const CommitteesIndexView = ({ rows }: { rows: { id: number; name: string
       <span class="erow-b"><span class="erow-t">{r.name}</span><span class="erow-m">{[r.first_lthing ? `frá ${r.first_lthing}. þingi` : null, r.matters ? `${n(r.matters)} mál með umsagnabeiðnum` : null].filter(Boolean).join(" · ")}</span></span></a>
   );
   return (
-    <Layout title="Nefndir Alþingis" canonical="/nefndir">
+    <Layout title="Nefndir Alþingis" canonical="/nefndir" desc="Nefndir Alþingis með umsagnabeiðnum, umsagnafrestum og erindum sem hafa borist um hvert mál.">
       <IndexHead title="Nefndir" lede="Fastanefndir og aðrar nefndir, með umsagnabeiðnum og frestum hvers máls." />
       <div class="klist">{active.map(row)}</div>
       {rest.length > 0 && <details class="more-d"><summary>Aðrar nefndir án umsagnabeiðna í safninu ({rest.length})</summary><div class="klist">{rest.map(row)}</div></details>}
@@ -1268,7 +1344,7 @@ export const CommitteesIndexView = ({ rows }: { rows: { id: number; name: string
 export const TopicsIndexView = ({ rows }: { rows: { id: number; name: string; parent: string | null; matters: number }[] }) => {
   const groups = [...new Set(rows.map((r) => r.parent ?? "Annað"))];
   return (
-    <Layout title="Efnisflokkar þingmála" canonical="/efni">
+    <Layout title="Efnisflokkar þingmála" canonical="/efni" desc="Þingmál á Alþingi eftir efnisflokkum, svo sem heilbrigðismálum og ferðaþjónustu, með fjölda mála í hverjum flokki.">
       <IndexHead title="Efnisflokkar" lede="Efnisflokkun Alþingis á þingmálum." />
       <div class="cols">{groups.map((g) => (
         <section><h2>{g}</h2>
@@ -1279,7 +1355,7 @@ export const TopicsIndexView = ({ rows }: { rows: { id: number; name: string; pa
 };
 
 export const DayYearsView = ({ rows }: { rows: { year: number; days: number; speeches: number }[] }) => (
-  <Layout title="Þingdagar eftir árum" canonical="/dagar">
+  <Layout title="Þingdagar á Alþingi eftir árum" canonical="/dagar" desc="Dagar sem ræður voru fluttar á Alþingi, eftir árum, með fjölda þingdaga og ræðna.">
     <IndexHead title="Þingdagar" lede="Dagar með ræðum í safninu, eftir árum." />
     <LinkBars rows={rows.map((r) => ({ href: `/dagar/${r.year}`, label: String(r.year), value: `${r.days} dagar · ${n(r.speeches)} ræður` }))} />
   </Layout>
@@ -1288,7 +1364,7 @@ export const DayYearsView = ({ rows }: { rows: { year: number; days: number; spe
 export const DaysOfYearView = ({ year, rows }: { year: number; rows: { date: string; speeches: number; lthing: number }[] }) => {
   const months = [...new Set(rows.map((r) => Number(r.date.slice(5, 7))))];
   return (
-    <Layout title={`Þingdagar ${year}`} canonical={`/dagar/${year}`}>
+    <Layout title={`Þingdagar á Alþingi ${year}`} canonical={`/dagar/${year}`} crumbs={[["Þingdagar", "/dagar"], [String(year), `/dagar/${year}`]]} desc={`${count(rows.length, "dagur", "dagar")} með ræðum á Alþingi árið ${year}, eftir mánuðum, með fjölda ræðna hvern dag.`}>
       <IndexHead crumbs={<a href="/dagar">Þingdagar</a>} title={`Þingdagar ${year}`} lede={`${rows.length} dagar með ræðum.`} />
       {rows.length === 0 && <p class="empty">Engir þingdagar í safninu þetta ár.</p>}
       {months.map((m) => (
@@ -1300,7 +1376,7 @@ export const DaysOfYearView = ({ year, rows }: { year: number; rows: { date: str
 };
 
 export const LatestSpeechesView = ({ rows }: { rows: Awaited<ReturnType<typeof import("./indexes.ts").latestSpeeches>> }) => (
-  <Layout title="Nýjustu ræður á Alþingi" canonical="/raedur">
+  <Layout title="Nýjustu ræður á Alþingi" canonical="/raedur" desc="Nýjustu ræðurnar á Alþingi: hver talaði, hvenær og um hvaða mál.">
     <IndexHead title="Ræður" lede={<>Nýjustu ræðurnar í safninu. Eldri ræður: <a href="/dagar">eftir þingdögum</a>, <a href="/mal">eftir málum</a> eða <a href="/leit">leit</a>.</>} />
     <ol class="srows">{rows.map((r) => (
       <li><a class="srow srow-3" href={speechUrl(r.id)}>
