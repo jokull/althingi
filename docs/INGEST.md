@@ -227,11 +227,9 @@ in today's day list, votes list or `utbyting`; weekly for every A-matter whose `
 (`Samþykkt sem lög`, `Fellt`, `Vísað til ríkisstjórnar`, `Kallað aftur` — list to be confirmed from data); never for terminal
 ones unless the matter list's sha changed.
 
-**Conditional requests.** UNVERIFIED: `raw_fetch` stores no headers and `src/fetcher.ts` sends none, so there is no
-evidence either way about ETag/Last-Modified on the XML service. Plan: record response headers (`headers jsonb`) from the
-next run; send `If-None-Match`/`If-Modified-Since` on list endpoints when a stored validator exists; the first observed 304
-confirms support, and until then sha comparison is the no-op mechanism (costs the request, saves the parse). Lagasafn
-zip: same — a HEAD/conditional GET weekly, ≤ 1 req.
+**Conditional requests: not supported by the XML service** (measured to 2026-12-23). It sends no ETag, and `Last-Modified` is
+the time of the response; no poll was ever answered 304. Every request costs a full answer and sha comparison is the no-op
+mechanism (it saves the parse, not the request). Only the lagasafn zip answers 304. Fewer requests means asking less often.
 
 **Schedule (launchd on the mini, bash wrappers like `ops/watchdog.sh`; every run writes an `ingest_runs` row, logs to
 `~/althingi/logs/ingest-<kind>.log`, exits ≠ 0 on 403/429 which the watchdog turns into a Telegram alert and which also sets
@@ -239,15 +237,36 @@ zip: same — a HEAD/conditional GET weekly, ≤ 1 req.
 
 | Run type | Cadence (launchd) | Steps | Expected requests | Expected duration |
 |---|---|---|---|---|
-| Sitting-day poll | every 30 min 09:00–24:00 on days where `dagskra/thingfundur/` listed a sitting (checked once at 08:30, 1 req) or a speech arrived in the last 24 h | `service poll` → `service texts` (new ids only) → `derive` (touched speeches) → `post` (purge day/matter pages) | 1 list + 0–60 new texts per poll; ≈ 20 list req + 100–400 text req per sitting day | 10 s – 6 min per poll; speeches visible ≤ 35 min after publication |
-| Nightly | 03:10 | `service lists` (current session; sha no-op), `service matters` for matters touched today, `service members` for new members, `derive`, `post` (vocab MV, sitemaps) | 6 lists + 10–60 details + 0–5 seats ≈ 20–70 | 2–7 min network + ≤ 10 min MV refresh |
-| Weekly | Sun 02:00 | `service matters` for non-terminal A-matters of the current session; `service lists` for the previous session (catches late edits); `laws` (conditional zip) | 300–700 + 6 + 1 ≈ 0.5–1 h | ≤ 1 h |
+| Poll | launchd every 30 min 09:00–23:30, all days; the code decides whether anything is due (§5.1) | `service poll` (day lists due + every linked text) → only when something new: `derive` → `post --quick` | 0–6 lists per tick, usually 0; about 24 a day in busy weeks, 7 in a recess; + 1 per new text | 0–1 s when nothing is due |
+| Nightly | 03:10 | `service lists` (current session: also the calendar the poll uses), `service poll`, `service matters --touched` (vote or document newer than the stored detail), `service members`, `service texts`, `derive`, `post` | 6 lists + 0–30 details + due day lists | 2–5 min |
+| Weekly | Sun 02:00 | the nightly steps with `matters --weekly` (also open matters whose detail is 27+ days old), previous session's lists, `service index --weekly` (skipped after 28 days without a sitting), `laws` | ≈ 90 + 6 + 1 + 20–120 details | 10–25 min + texts |
 | Dump drop (manual trigger: human downloads zip, `rsync` to `~/althingi/xml-dump/<date>/`, runs `ingest dump-drop`) | ad hoc (ask Alþingi for monthly; §7) | `dump hash` → `dump speeches` → `dump sittings` → `dump misc` → `derive` → `post` | **0** | hash 330k files ≈ 5–10 min; first full drop ≈ 250k speeches at the measured ≈ 42 speeches/s from disk ≈ **1.7 h** of lemmatization; a later drop touches only changed files: minutes |
 | Backfill (one-off, until done) | continuous in tmux, serial with the nightly/poll runs via the `crawl` lock | `service lists 131–156` → `service members` → `service matters 156→131` | 17,654 details + ≈ 450 seats + ≈ 150 lists ≈ 18k | ≈ 27 h of requests, spread over ~2 days because polls/nightly take the lock first |
 | Reindex (only on `INDEX_REV`/lemma-is bump) | manual | `scripts/reindex.ts` | 0 | unchanged |
 
-Request budget check: steady state ≈ 100–500 req/day on sitting days, ≈ 30/day otherwise, all at ≥ 5 s spacing from one
-process; the sitting-day poll stays under the 20 list req/day already decided (DECISIONS persona revision 2).
+### 5.1 When the poll asks (`src/schedule.ts`; from the logs of 17 Nov – 23 Dec 2026)
+
+What the service does: the day list (`raedulisti/?dagur=`) of a sitting in progress has been **empty since 18 Nov 16:00**
+(speeches given after midnight are the exception). It fills in afterwards, first without text links; the `<xml>` link of a
+speech comes between hours and about three weeks later (known only to the nearest Sunday run). A linked text has always been there (no 404 in 35,900 fetches), so the link is the
+signal and texts need no blind retries. The old poll asked only for *today*, so from 19 Nov to 23 Dec its scheduled
+runs (about 700) found 1 speech, and texts arrived with the Sunday run (median 5.5 days after the speech).
+
+So each day in the last 28 is asked about again until all its speeches have a text:
+
+| Day | Asked every |
+|---|---|
+| Today, its list seen changing within 3 h | 30 min |
+| Today, a list was live on its own day in the last week | 1 h |
+| Today, parliament sat in the last 5 days / otherwise | 3 h / 6 h |
+| Sitting day 1–2 / 3–7 / 8–28 days old, texts missing | 4 h / 12 h / 24 h |
+| Sitting day, all texts there | daily to day 4, then never |
+| Past day with no sign of a sitting | daily to day 3, then never (weekly reconcile covers it) |
+
+A "sitting day" is one with a vote (nightly votes list; votes dated in the future are ignored), a speech, or entries in its
+day list. The `sittings` table cannot be used: it comes from the dump and stops at the last drop. If the calendar query fails, the last week counts as
+sitting days. The looks are remembered in `ingest_state.poll_days`; deleting that row only makes the next poll
+ask for every open day once. `service poll --date YYYY-MM-DD` asks for one day regardless.
 
 **Idempotency and no-op detection, per layer:** dump file sha (`dump_files`) → speech sha (`speeches.raw_sha256`) → list sha
 (`raw_fetch.sha256`) → matter detail sha (skip `upsertMatterDetail` when unchanged) → `derive` only over rows touched in
@@ -348,8 +367,11 @@ Ask (email, Icelandic, referencing their pointer to `xmlfiles.zip`):
   table holds distinct (vote, member). One 157 vote's lid file has no `<mál>`; its matter comes from the voted document.
 - Dump file quirks handled: `raedur/` holds a few misplaced lidaskjol files (`20250915T150039.xml` etc., skipped) and a
   ` rad20250911T110053.xml` twin of `rad20250911T110053.xml` with different bytes (the regular name wins).
-- `service poll` fetches `atkvaedagreidslur/?dagur=` only when the day's speech list changed (an idle poll = 1 request).
-  `raedulisti/?dagur=` uses `YYYYMMDD` like the confirmed votes endpoint: UNVERIFIED for raedulisti until the first poll.
+- `service poll` fetches `atkvaedagreidslur/?dagur=` only for today and only when its speech list is live and changed.
+  `raedulisti/?dagur=` takes `YYYYMMDD` (confirmed).
 - `service days` (new) backfills `vod_url` from day lists: one request per sitting day lacking vod links.
-- The sitting-day gate is Mon–Fri in `ops/ingest.sh` (no `dagskra/thingfundur` pre-check yet).
+- The sitting-day gate is `src/schedule.ts` (§5.1): no weekday rule (Saturday 19 Dec 2026 had 94 votes) and no `dagskra/thingfundur`
+  pre-check (that endpoint has never been fetched, so there is no fixture to parse against).
+- Weekly matter refresh (§8.7) is narrowed to matters with activity plus a monthly look at quiet open ones: 30–69 of ≈ 390
+  weekly fetches had a new vote, speech or document, and 120 were answered questions (`Fyrirspurninni var svarað …`, now terminal).
 
