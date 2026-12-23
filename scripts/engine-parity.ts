@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import postgres from "postgres";
 import { corpusState } from "../src/corpus.ts";
 import { parseQuery } from "../src/explain.ts";
+import { PLAIN } from "../src/engine.ts";
 import { type SearchParams, numberProximityTsQuery, phraseTsQuery, recallTsQuery, search } from "../src/search.ts";
 
 const { values: v, positionals } = parseArgs({ options: { n: { type: "string" } }, allowPositionals: true });
@@ -48,7 +49,7 @@ for (const c of cases) {
         ${c.capacity ? sql`and exists (select 1 from speeches s where s.id = si.id and s.speaker_capacity = ${c.capacity})` : sql``})
     select speech_id as id, max(score)::float8 as score, (count(*) over ())::int as total from c group by speech_id order by 2 desc, max(started) desc, 1 desc limit ${N}`;
   const tRef = performance.now() - t0, t1 = performance.now();
-  const got = await search(sql, { ...c, limit: N, withTotal: true, currentLthing: cur });
+  const got = await search(sql, { ...c, taste: PLAIN, limit: N, withTotal: true, currentLthing: cur });
   const ms = performance.now() - t1;
   // equal scores may be ordered differently through float32 rounding: compare score by score, and ids as sets above the last tie
   const same = ref.length === got.hits.length && ref.every((x, i) => Math.abs(x.score - got.hits[i]!.score) <= 1e-5 * x.score);

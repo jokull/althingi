@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import postgres from "postgres";
 import { type Sql, connect, migrate, refreshCorpusState, upsertSessions, upsertSpeechIndex } from "../src/db.ts";
-import { refreshSegments } from "../src/engine.ts";
+import { PLAIN, refreshSegments, spread } from "../src/engine.ts";
 import { resetCorpusState } from "../src/corpus.ts";
 import { ingestSpeechXml } from "../src/ingest.ts";
 import { lemmaText } from "../src/lemma.ts";
@@ -51,6 +51,15 @@ describe("word order (pure)", () => {
     expect([...nearMatches(["n"], ["a", "b"], 8, postings)].sort()).toEqual([2, 3]);
     expect([...nearMatches(["n"], ["a"], 8, postings)]).toEqual([3]);
     expect(nearMatches(["zz"], ["a"], 8, postings).size).toBe(0);
+  });
+});
+
+describe("variety", () => {
+  test("a repeated matter steps back, order by score holds, nothing is lost", () => {
+    const s = [10, 9.9, 9.8, 9, 8, 1], g = ["a", "a", "a", "b", null, "a"], got: number[] = [];
+    const out = spread([0, 1, 2, 3, 4, 5], (i) => s[i]!, (i) => g[i]!, { floor: 1, halfLife: 1, repeat: 0.85, repeatFloor: 0.5 }, (i, v) => { got[i] = v; });
+    expect(out).toEqual([0, 3, 1, 4, 2, 5]);
+    for (let k = 1; k < out.length; k++) expect(got[out[k]!]!).toBeLessThanOrEqual(got[out[k - 1]!]!);
   });
 });
 
@@ -110,7 +119,7 @@ describe("engine vs Postgres", () => {
         const out: unknown[] = [];
         let cursor: string | undefined, total: number | undefined;
         do {
-          const r = await search(sql, { ...p, limit: 2, cursor, withTotal: !cursor, currentLthing: 148 });
+          const r = await search(sql, { ...p, taste: PLAIN, limit: 2, cursor, withTotal: !cursor, currentLthing: 148 });
           total ??= r.total;
           out.push(...r.hits.map((h) => [h.speechId, h.matchingParagraphs, h.score.toFixed(4), h.paragraphs.map((x) => x.seq)]));
           cursor = r.nextCursor ?? undefined;
@@ -129,6 +138,12 @@ describe("engine vs Postgres", () => {
     const log: string[] = [];
     const run = async (quick = false) => { log.length = 0; await refreshSegments(sql, { log: (s) => log.push(s), quick }); return [...log]; };
     expect(await run()).toEqual([]);
+    // a poll refreshes the running session's rows to the same values: no rewrite, no reload
+    const revs = () => sql`select lthing, rev from search_segment order by lthing`;
+    const before = await revs();
+    await sql`select speech_index_refresh(array(select id from speech_index))`;
+    expect(await run(true)).toEqual([]);
+    expect(await revs()).toEqual(before);
     // a fact changes without the text changing
     await sql`update speech_index set party_id = 99 where lthing = 147`;
     expect(await run(true)).toEqual([]); // quick leaves closed sessions alone

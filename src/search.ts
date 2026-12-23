@@ -16,11 +16,13 @@ import { Lru } from "./cache.ts";
 import { corpusState, type SessionInfo } from "./corpus.ts";
 import type { Sql } from "./db.ts";
 import { type ParsedQuery, describe, parseQuery } from "./explain.ts";
-import { type EngineFilters, rankCorpus } from "./engine.ts";
+import { type EngineFilters, TASTE, type Taste, rankCorpus } from "./engine.ts";
 import { type Snippet, snippets } from "./lemma.ts";
 import { snippetFromTokens } from "./snippet.ts";
 
 export interface SearchParams {
+  /** default order's recency and variety (src/engine.ts); PLAIN = word statistics only, used to compare with Postgres */
+  taste?: Taste;
   q: string;
   memberId?: number;
   type?: string;
@@ -346,7 +348,7 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
       select k.i::int - 1 as i, (${exactBoost.reduce((acc, f) => sql`${acc} * ${f}`)})::float8 as m
       from unnest(${ids}::text[], ${seqs}::int[]) with ordinality as k(sid, sq, i)
       join paragraphs p on p.speech_id = k.sid and p.seq = k.sq`).map((r) => [r.i, Number(r.m)])) : null;
-    const r = await rankCorpus(sql, version, { words, phrases, near, filters, order: newest ? "newest" : oldest ? "oldest" : "score", currentLthing: current,
+    const r = await rankCorpus(sql, version, { taste: p.taste ?? TASTE, words, phrases, near, filters, order: newest ? "newest" : oldest ? "oldest" : "score", currentLthing: current,
       titleMatters: new Set(titles.map((t) => t.k)), boost, maxBoost: 1.5 ** exactBoost.length });
     return r && { length: r.length, at: (i) => r.at(i), total: r.total, capped: false, engine: true };
   };
@@ -441,7 +443,7 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
     };
     let ranked = rankedLru.get(rankKey);
     if (!ranked) {
-      ranked = viaEngine().then((r) => r ?? viaSql());
+      ranked = viaEngine().catch((e) => { console.error(`search engine failed, using SQL: ${(e as Error).message}`); return null; }).then((r) => r ?? viaSql());
       rankedLru.set(rankKey, ranked);
       ranked.catch(() => rankedLru.delete(rankKey));
     }

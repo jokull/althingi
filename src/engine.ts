@@ -27,11 +27,12 @@ function encodeMeta(rows: Awaited<ReturnType<typeof metaRows>>): string {
 const md5 = (s: string) => createHash("md5").update(s).digest("hex");
 
 /** Rebuild one session's segment and postings from the stored vectors, swapped in one transaction. */
-export async function buildSegment(sql: Sql, lthing: number): Promise<{ paragraphs: number; lemmas: number }> {
+export async function buildSegment(sql: Sql, lthing: number, force = false): Promise<{ paragraphs: number; lemmas: number; unchanged: boolean }> {
   const builtAt = (await sql<{ t: Date }[]>`select now() as t`)[0]!.t; // before reading: rows refreshed meanwhile count as newer
   const speeches = await metaRows(sql, lthing);
   const ord = new Map(speeches.map((r, i) => [r.id, i]));
   const b = new PostingsBuilder(), sb = new PostingsBuilder();
+  const hash = createHash("md5");
   const speech: number[] = [], seq: number[] = [], factor: number[] = [], seqFactor: number[] = [];
   for (let i = 0; i < speeches.length; i += 500) {
     const ids = speeches.slice(i, i + 500).map((r) => r.id);
@@ -40,20 +41,23 @@ export async function buildSegment(sql: Sql, lthing: number): Promise<{ paragrap
       join paragraphs p on p.speech_id = i.speech_id and p.seq = i.seq
       where i.speech_id = any(${ids}::text[]) order by i.speech_id collate "C", i.seq`;
     for (const r of rows) {
+      hash.update(`${r.speech_id}/${r.seq}/${r.q}/${r.v}/${r.sv}\n`);
       const n = b.add(speech.length, r.v), m = sb.add(speech.length, r.sv);
       speech.push(ord.get(r.speech_id)!); seq.push(r.seq);
       factor.push(n > 0 ? Number(r.q) / Math.log(n + 1) : 0); // ts_rank_cd's length normalisation (flag 1) × the static score
       seqFactor.push(m > 0 ? Number(r.q) / Math.log(m + 1) : 0);
     }
   }
-  const meta = encodeMeta(speeches);
+  const meta = encodeMeta(speeches), content = hash.update(meta).digest("hex");
+  const same = await sql`update search_segment set built_at = ${builtAt} where lthing = ${lthing} and content_hash = ${content} returning lthing`;
+  if (same.length && !force) return { paragraphs: speech.length, lemmas: b.size, unchanged: true };
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtext('search_segment'), ${lthing})`;
     const [s] = await tx<{ rev: number }[]>`
-      insert into search_segment (lthing, rev, built_at, n_par, par, meta, meta_hash)
-      values (${lthing}, 1, ${builtAt}, ${speech.length}, ${Buffer.from(encodePar(speech, seq, factor, seqFactor))}, ${meta}, ${md5(meta)})
+      insert into search_segment (lthing, rev, built_at, n_par, par, meta, meta_hash, content_hash)
+      values (${lthing}, 1, ${builtAt}, ${speech.length}, ${Buffer.from(encodePar(speech, seq, factor, seqFactor))}, ${meta}, ${md5(meta)}, ${content})
       on conflict (lthing) do update set rev = search_segment.rev + 1, built_at = excluded.built_at, n_par = excluded.n_par,
-        par = excluded.par, meta = excluded.meta, meta_hash = excluded.meta_hash returning rev`;
+        par = excluded.par, meta = excluded.meta, meta_hash = excluded.meta_hash, content_hash = excluded.content_hash returning rev`;
     for (const [table, src] of [["search_postings", b], ["search_sequence", sb]] as const) {
       await tx`delete from ${tx(table)} where lthing = ${lthing}`;
       let rows: { lemma: string; lthing: number; rev: number; data: Buffer }[] = [];
@@ -65,7 +69,7 @@ export async function buildSegment(sql: Sql, lthing: number): Promise<{ paragrap
       await flush();
     }
   });
-  return { paragraphs: speech.length, lemmas: b.size };
+  return { paragraphs: speech.length, lemmas: b.size, unchanged: false };
 }
 
 /**
@@ -87,12 +91,13 @@ export async function refreshSegments(sql: Sql, o: { log: (s: string) => void; q
       const [g] = await sql<{ meta_hash: string; ids: string }[]>`select meta_hash, (meta::json -> 'id')::text as ids from search_segment where lthing = ${lthing}`;
       if (g!.meta_hash === md5(meta)) continue;
       if (JSON.stringify(JSON.parse(g!.ids)) === JSON.stringify((JSON.parse(meta) as SegmentMeta).id)) {
-        await sql`update search_segment set meta = ${meta}, meta_hash = ${md5(meta)} where lthing = ${lthing}`;
+        await sql`update search_segment set meta = ${meta}, meta_hash = ${md5(meta)}, content_hash = null where lthing = ${lthing}`;
         o.log(`post: search facts ${lthing} updated`); n++;
         continue;
       }
     }
-    const r = await buildSegment(sql, lthing);
+    const r = await buildSegment(sql, lthing, o.force);
+    if (r.unchanged) continue;
     o.log(`post: search segment ${lthing}: ${r.paragraphs} paragraphs, ${r.lemmas} lemmas in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     n++;
   }
@@ -180,7 +185,19 @@ function allowedSpeeches(s: Segment, f: EngineFilters): Uint8Array | null | "non
   return any ? out : "none";
 }
 
+/**
+ * The default order's judgement beyond word statistics (docs/DECISIONS.md "Default ranking"). Both only reorder: nothing is
+ * hidden and totals do not change.
+ * - recency: a speech keeps `floor` of its score however old it is; the rest halves every `halfLife` years. Smooth, so a
+ *   strong old speech still beats a weak new one (Icesave, stóriðja).
+ * - variety: each further speech on the same matter counts `repeat` times the one before, never below `repeatFloor`.
+ */
+export interface Taste { floor: number; halfLife: number; repeat: number; repeatFloor: number }
+export const TASTE: Taste = { floor: 0.55, halfLife: 5, repeat: 0.85, repeatFloor: 0.5 };
+export const PLAIN: Taste = { floor: 1, halfLife: 1, repeat: 1, repeatFloor: 1 };
+
 export interface EngineQuery {
+  taste: Taste;
   /** recall words (AND of parts); empty for a phrase-only query */
   words: RankPart[];
   /** quoted phrases as lemma sequences: consecutive, in order */
@@ -252,11 +269,19 @@ export async function rankCorpus(sql: Sql, version: number, q: EngineQuery): Pro
     }
     if (h.par.length) hits.push({ g, par: h.par, score: h.score });
   });
+  const day = (t: string) => Date.parse(`${t.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+  // age counts from the newest speech in the corpus, not from today: the same corpus version always ranks the same
+  const newestDay = Math.max(...list.map((s) => (s.nSpeech ? day(s.meta.started.reduce((a, b) => (a > b ? a : b))) : 0)));
   // query-dependent boosts that hold for a whole speech
   for (const h of hits) {
     const s = list[h.g]!, m = s.meta, now = s.lthing === q.currentLthing ? 1.1 : 1;
+    let lastK = -1, recency = 1;
     for (let i = 0; i < h.par.length; i++) {
       const k = s.parSpeech[h.par[i]!]!;
+      if (!byTime && q.taste.floor < 1) {
+        if (k !== lastK) { lastK = k; recency = q.taste.floor + (1 - q.taste.floor) * 0.5 ** ((newestDay - day(m.started[k]!)) / 365.25 / q.taste.halfLife); }
+        h.score[i]! *= recency;
+      }
       if (now !== 1) h.score[i]! *= now;
       if (q.titleMatters.size && m.nr[k] !== null && q.titleMatters.has(`${s.lthing}/${m.cls[k]}/${m.nr[k]}`)) h.score[i]! *= 1.3;
     }
@@ -286,9 +311,40 @@ export async function rankCorpus(sql: Sql, version: number, q: EngineQuery): Pro
     order = order.filter((i) => s1[i]! >= floor);
   }
   order.sort(q.order === "newest" ? late : q.order === "oldest" ? (a, b) => late(b, a) : (a, b) => s1[b]! - s1[a]! || late(a, b));
+  if (!byTime && q.taste.repeat < 1) {
+    order = spread(order, (i) => s1[i]!, (i) => { const m = list[seg[i]!]!.meta, k = sp[i]!; return m.nr[k] === null ? null : `${seg[i]}/${m.cls[k]}/${m.nr[k]}`; }, q.taste, (i, v) => { s1[i] = v; });
+  }
   if (order.length > LIST_CAP) order.length = LIST_CAP;
   const pick = <T extends { from(a: number[], f: (i: number) => number): InstanceType<any> }>(t: T, src: number[]) => t.from(order, (i) => src[i]!);
   return new Ranked(list, pick(Uint16Array, seg), pick(Int32Array, sp), pick(Float64Array, s1), pick(Float64Array, s2), pick(Int32Array, q1), pick(Int32Array, q2), pick(Int32Array, n), order.length, total);
+}
+
+/** Greedy re-order of a list sorted by score: the n-th item of a group counts repeat^n. Output scores never increase. */
+export function spread(order: number[], score: (i: number) => number, group: (i: number) => string | null, t: Taste, set: (i: number, v: number) => void): number[] {
+  // demoted items wait in one queue per penalty step; within a step they arrive in falling score order, so heads suffice
+  const steps: { i: number; v: number }[][] = [], heads: number[] = [], seen = new Map<string, number>(), out: number[] = [];
+  const max = Math.ceil(Math.log(t.repeatFloor) / Math.log(t.repeat));
+  const take = (i: number, v: number) => { out.push(i); set(i, v); };
+  const drain = (bar: number) => {
+    for (;;) {
+      let b = -1;
+      for (let k = 0; k < steps.length; k++) { const x = steps[k]?.[heads[k]!]; if (x && x.v > bar && (b < 0 || x.v > steps[b]![heads[b]!]!.v)) b = k; }
+      if (b < 0) return;
+      const x = steps[b]![heads[b]!++]!;
+      take(x.i, x.v);
+    }
+  };
+  for (const i of order) {
+    const s = score(i), g = group(i), n = g === null ? 0 : seen.get(g) ?? 0;
+    if (g !== null) seen.set(g, n + 1);
+    drain(s); // everything demoted that still beats this one goes first
+    if (n === 0) { take(i, s); continue; }
+    const k = Math.min(n, max);
+    while (steps.length <= k) { steps.push([]); heads.push(0); }
+    steps[k]!.push({ i, v: s * Math.max(t.repeatFloor, t.repeat ** n) });
+  }
+  drain(-1);
+  return out;
 }
 
 /** The only part of a score that needs the text: read it for the best candidates, stop when no other can reach page 1. */
