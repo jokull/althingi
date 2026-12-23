@@ -225,3 +225,24 @@ there; the edge cache does not key on Accept). llms.txt per llmstxt.org, llms-fu
 robots welcomes agents (HTML `/leit` out of indexes; `/leit.json` and user-triggered agents allowed; `/mcp` no longer
 disallowed), sitemaps, MCP Server Card + ai-catalog, OpenAPI, `server.json` prepared for the registry (not published).
 This supersedes the robots and llms lines of the SEO/LLM paragraph above.
+
+## Whole-corpus ranking (2026-12-23)
+
+The posting-list engine (docs/PERFORMANCE.md §7) keeps the ranking formula but drops the candidate cap and the date window for
+common words, so their first page changes. Blind judgement by a `fable` agent, 40 queries on the live corpus: 16 kept the same
+top 5, 3 phrase queries changed and were not judged (the old ones covered one session); of the 21 changed word queries the new ranking won 14, lost 4, tied 3, P@5 0.876 → 0.924. The old window also leaked:
+`sgml…` ids sort after every `rad…` id, so 1990s speeches passed a "from 2023" bound. The engine filters on real dates.
+
+Open, from the judge (not changed here): one debate can fill the first page (skattar, landbúnaður), one-sentence passing
+mentions rank high for some words, the same paragraph from a reintroduced bill appears twice.
+
+## Default ranking: relevance, recency, variety (2026-12-23)
+
+Owner: "sensible, magical, nice default results", with explicit sort options beside it (Mikilvægast · Nýjast · Elst).
+"Mikilvægast" multiplies the word score by a smooth recency weight (a speech keeps 55 % however old; the rest halves every 5
+years) and counts each further speech on the same matter 0.85× the one before, floor 0.5 (`TASTE` in src/engine.ts).
+Blind judgement by a `fable` agent, 24 queries, four orders, mean rank (1 best): this 1.75, stronger recency (0.35 / 4 y /
+0.8) 2.21, plain word score 2.42, the previous live order 3.04. Relevant in the top 6: 5.46, 5.04, 5.50, 5.38. Stronger
+recency pulled in passing mentions. Plain was better for historic topics (stóriðja, bankahrunið).
+
+Open: one speaker can take 2–3 of 6 places, texts of reintroduced bills repeat, one-line asides rank with full speeches.

@@ -33,6 +33,7 @@ ssh -f -N -L 3051:localhost:3050 mac-mini  # look at the mini's site from the la
 ## Performance (docs/PERFORMANCE.md)
 - Bench on the mini, serially, from a copy of the tree (not `~/Code/althingi`): `set -a; . ~/althingi/.env; set +a; bun scripts/bench.ts --rounds 3` (prints p50/p95/max per query; `ALTHINGI_CACHE=1` includes the in-process LRU).
 - First deploy of sql/0008 on a populated database: `migrate()` creates the tables and indexes (seconds, concurrently), then run `bun scripts/ingest.ts backfill-index` once (≈ 1 min for 255k speeches; the GINs fill incrementally). Already done on the mini (2026-11-11): the migration is a no-op there.
+- Search ranks from `search_postings` / `search_sequence` / `search_segment` (PERFORMANCE §7), rebuilt per session by `post`. Switch back to SQL ranking: `ALTHINGI_SEARCH=sql` in `~/althingi/.env`, then restart the web service. Check against Postgres: `bun scripts/engine-parity.ts` on a dev copy.
 - `post --quick` runs at the end of every poll (speech_index for the current session + corpus_state); the nightly/weekly `post` also refreshes the vocab MV.
 
 ## Backups (scripts ready, not yet scheduled)
