@@ -308,3 +308,29 @@ The static pre-score (type × debate × length, stored as `paragraph_index.q`) i
 - `/leit/forslag` and entity search (27–45 ms: trigram + lateral seats aggregation) are fine but could read a
   precomputed member summary.
 - Sitemap XML for a 45k-URL session is 0.75 s of generation; edge-cached as immutable, so left alone.
+
+## 7. Posting-list engine (2026-12-23, sql/0009 + sql/0012, src/postings.ts, src/engine.ts)
+
+**Why.** §3.2 ranks at most 3,000 candidates, by reading the `search_vector` of each from `paragraphs`. That was 0.2–0.8 s
+cold in November. By December the corpus had grown from 1.0M to 1.56M paragraphs, and the lemma-is 0.14 reindex, which ran as
+parallel shards, had rewritten the table out of speech order (correlation of `speech_id` −0.9998 → −0.10). The same queries
+then took 1–4 s and phrases up to 8 s, past the web role's 2 s timeout.
+
+**What.** A word's occurrences in one session are one row: paragraph ordinals, positions, weight bit, varint coded.
+- `search_postings`: from `search_vector` (all candidate lemmas; ranking). `search_sequence`: from `seq_vector` (one lemma
+  per token, stopwords and numbers kept; phrases and "fjárlög 2026").
+- `search_segment`: per session, each paragraph's speech, seq, static score / ln(length), and the speech facts filters need.
+  The web process holds these in memory (~115 MB for the whole corpus) and reloads a session when its `rev` changes.
+- A query reads its lemmas' rows and ranks **every** match in-process. No candidate cap, no "newest sessions only" window,
+  exact totals. `paragraphs` is read for the hits shown, and for the as-written boost of quoted phrases.
+- `rankSegment` reproduces `ts_rank_cd(…, 1)`. `scripts/engine-parity.ts` compares ids, scores and totals with an exhaustive
+  SQL ranking (56/56 queries), `test/postings.test.ts` does it for random queries.
+
+**Freshness.** `post` rebuilds sessions whose `speech_index.built_at` is newer than the segment (the running session: ~3 s);
+the full post also carries over fact fixes (party, type) in closed sessions. Segment and postings share a `rev`: a reader
+that sees another one reloads and retries. After `scripts/reindex.ts`, `post` rebuilds everything (~5 min).
+
+**Fallback.** With no segments, or `ALTHINGI_SEARCH=sql`, search uses the SQL path of §3.2.
+
+**Deliberate difference.** Several quoted phrases without other words score by total occurrences, not by how close the
+phrases stand to each other.
