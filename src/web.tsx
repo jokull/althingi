@@ -23,6 +23,7 @@ import { AgentsSection, McpPage } from "./agent-pages.tsx";
 import { KINDS, nameMatches, searchEntities, type Kind } from "./entities.ts";
 import { CommitteesIndexView, DayYearsView, DaysOfYearView, LatestSpeechesView, LawYearsView, LawsOfYearView, MembersIndexView, PartiesIndexView, SessionDocsView, SessionMattersView, SessionsIndexView, TopicsIndexView } from "./pages.tsx";
 import { committeesIndex, dayYears, daysOfYear, latestSpeeches, lawYears, lawsOfYear, membersIndex, partiesIndex, sessionDocs, sessionMatters, sessionsWith, topicsIndex } from "./indexes.ts";
+import { archiveInfo } from "./archive.ts";
 import { CSS_V, CommitteePageView, DocPageView, TopicPageView, TranscriptView, Suggest, SITE, AboutPage, DayPageView, HomePage, LawPageView, MatterPageView, MemberPageView, memberCard, NotFound, PhotoCreditsPage, ServerError, PartyPageView, Rows, SearchPage, speechCard, SpeechPageView, type SearchView } from "./pages.tsx";
 
 const IMMUTABLE = "public, s-maxage=31536000, stale-while-revalidate=86400, stale-if-error=604800";
@@ -167,7 +168,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
   app.get("/llms.txt", async (c) => c.body(await llmsTxt(sql), 200, { ...MD, "Cache-Control": LIVE }));
   app.get("/llms-full.txt", async (c) => c.body(await llmsFullTxt(sql, tools()), 200, { ...MD, "Cache-Control": LIVE }));
   app.get("/index.md", async (c) => c.body(homeMd(await corpusFacts(sql)), 200, { ...MD, "Cache-Control": LIVE }));
-  app.get("/um.md", (c) => c.body(aboutMd(), 200, { ...MD, "Cache-Control": LIVE }));
+  app.get("/um.md", (c) => c.body(aboutMd(archiveInfo()), 200, { ...MD, "Cache-Control": LIVE }));
   app.get("/mcp.md", (c) => c.body(mcpMd(), 200, { ...MD, "Cache-Control": LIVE }));
   // MCP Server Card (SEP-2127, Extensions Track): at <mcp url>/server-card, indexed by /.well-known/ai-catalog.json
   app.get("/mcp/server-card", (c) => c.body(JSON.stringify(serverCard(VERSION), null, 2), 200, { "Content-Type": "application/mcp-server-card+json", "Cache-Control": "public, max-age=3600" }));
@@ -253,7 +254,7 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     return html(c, <HomePage stats={await corpusStats(sql)} lthing={st.seatLthing} parties={st.parties} agents={<AgentsSection />} jsonld={homeJsonLd(await corpusFacts(sql))} />);
   });
 
-  app.get("/um", (c) => { c.header("Cache-Control", LIVE); return html(c, <AboutPage />); });
+  app.get("/um", (c) => { c.header("Cache-Control", LIVE); return html(c, <AboutPage archive={archiveInfo()} />); });
 
   app.get("/myndir", (c) => { c.header("Cache-Control", LIVE); return html(c, <PhotoCreditsPage photos={[...PHOTOS.values()]} />); });
 

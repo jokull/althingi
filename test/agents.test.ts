@@ -403,7 +403,7 @@ describe("discovery surfaces", () => {
     expect(t).toContain("Attribution:");
     const h2 = lines.filter((l) => l.startsWith("## "));
     expect(h2[h2.length - 1]).toBe("## Optional");
-    for (const l of lines.filter((x) => x.startsWith("- "))) expect(l).toMatch(/^- \[[^\]]+\]\(https:\/\/althingi\.solberg\.is[^)]*\)(: .+)?$/);
+    for (const l of lines.filter((x) => x.startsWith("- "))) expect(l).toMatch(/^- \[[^\]]+\]\(https:\/\/althingi(-gogn)?\.solberg\.is\/[^)]*\)(: .+)?$/);
     const full = await (await get("/llms-full.txt")).text();
     expect(full.startsWith(t)).toBe(true);
     expect(full).toContain("### get_vote");

@@ -1,5 +1,6 @@
 // Agent-facing text: llms.txt, llms-full.txt, connect instructions per client, the MCP server card / registry server.json.
 // One source for the /mcp page, the front page section, their Markdown variants and the MCP `guide` resource.
+import { ARCHIVE_URL, type ArchiveInfo } from "./archive.ts";
 import { corpusState } from "./corpus.ts";
 import type { Sql } from "./db.ts";
 import { SITE } from "./pages.tsx";
@@ -57,7 +58,7 @@ Search queries are Icelandic keywords, not questions: any inflection finds all f
 
 Every page has a Markdown version: add \`.md\` to its URL (e.g. ${SITE}/mal/157/a/300.md). Cite the page URL; speech paragraphs have stable anchors \`#mgr-N\`. Party is always the member's party on the date in question.
 
-Rate limits: ${RATE} Bulk use: please ask rather than crawl.
+Rate limits: ${RATE} Bulk use: download the archive (${ARCHIVE_URL}) rather than crawl.
 
 Attribution: ${ATTRIBUTION} Alþingi's own terms apply to its data; this site claims no licence over it.
 
@@ -73,6 +74,7 @@ ${URL_SCHEME.map(([p, d]) => `- [${p}](${SITE}${p.replace(/\{.*$/, "").replace(/
 
 ## Data
 
+- [Full archive](${ARCHIVE_URL}): speeches with text, members, matters, votes and ballots as one zipped SQLite file, replaced monthly
 - [Search API (OpenAPI 3.1)](${SITE}/openapi.json): /leit.json, /healthz, feeds, CSV exports
 - [Newest speeches (Atom)](${SITE}/nyjast/atom): the latest 30 speeches
 - [Sitemap](${SITE}/sitemap.xml): every speech, matter, member and law page
@@ -177,7 +179,7 @@ ${ATTRIBUTION}
 `;
 }
 
-export function aboutMd(): string {
+export function aboutMd(archive: ArchiveInfo | null = null): string {
   return `---
 title: "Um vefinn"
 url: "${SITE}/um"
@@ -198,7 +200,11 @@ Kóði vefsins er opinn á [GitHub](https://github.com/jokull/althingi). Þar m�
 ## Mörk safnsins
 
 Ræðutexti er til frá 115. þingi (október 1991). Eldri ræður (fyrir 115. þing) eru aðeins skráðar í ræðuskrá og ekki leitarbærar. Allar „fyrstu“ og „samtals“ tölur eiga við tímabilið frá 115. þingi (október 1991).
+${archive ? `
+## Sækja gögnin
 
+Ræðusafnið er allt í einni skrá: [althingi.zip](${ARCHIVE_URL}) (${Math.round(archive.bytes / 1e6)} MB, gögn til ${archive.date}). Í henni er SQLite-gagnagrunnur með ræðum, þingmönnum, þingmálum og atkvæðagreiðslum. Skráin er endurnýjuð mánaðarlega og kemur þá í stað þeirrar eldri. Heimildir og lýsing á töflunum eru í LESTUMIG.txt.
+` : ""}
 ## Hvað er áætlað
 
 Tengsl sem ekki eru gefin upp í gögnunum (til dæmis hvaða ræðu andsvar svarar) eru merkt sem áætluð. Framíköll eru birt en ekki leitarbær.
@@ -227,6 +233,7 @@ export function homeJsonLd(f: CorpusFacts) {
         temporalCoverage: f.from && f.to ? `${f.from}/${f.to}` : undefined,
         distribution: [
           { "@type": "DataDownload", name: "MCP server (Streamable HTTP)", contentUrl: MCP_URL, encodingFormat: "application/json" },
+          { "@type": "DataDownload", name: "Full archive (SQLite, replaced monthly)", contentUrl: ARCHIVE_URL, encodingFormat: "application/zip" },
           { "@type": "DataDownload", name: "Search API", contentUrl: `${SITE}/leit.json`, encodingFormat: "application/json" },
           { "@type": "DataDownload", name: "llms.txt", contentUrl: `${SITE}/llms.txt`, encodingFormat: "text/markdown" },
         ] },

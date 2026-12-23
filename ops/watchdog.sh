@@ -3,6 +3,7 @@
 #   ingest:  stuck run, texts passed over, missed poll/nightly/weekly, blocked. An idle crawler is not a problem.
 #   web:     /healthz not OK
 #   disk:    < 8 GB free
+#   backup:  no good backup for 36 h, or the public archive not replaced for 33 days
 set -uo pipefail
 export PATH=$HOME/.bun/bin:/opt/homebrew/bin:/opt/homebrew/opt/postgresql@17/bin:$PATH
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -33,3 +34,7 @@ if [ "$code" != "200" ]; then alert web "web /healthz returned $code"; else clea
 
 free_gb=$(df -g "$HOME" | awk 'NR==2{print $4}')
 if [ "${free_gb:-99}" -lt 8 ]; then alert disk "disk low: ${free_gb} GB free"; else clear disk; fi
+
+fresh() { [ -n "$(find "$HOME/althingi/$1" -mmin "-$2" 2>/dev/null)" ]; }
+if fresh backup.ok 2160; then clear backup; else alert backup "no good backup for 36 h; see ~/althingi/logs/backup.log"; fi
+if fresh archive.json 47520; then clear archive; else alert archive "the public archive is more than 33 days old; see ~/althingi/logs/backup.log"; fi
