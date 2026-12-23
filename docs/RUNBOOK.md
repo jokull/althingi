@@ -59,6 +59,8 @@ ssh -f -N -L 3051:localhost:3050 mac-mini  # look at the mini's site from the la
     a cache rule "bypass cache when `any(http.request.headers["accept"][*] contains "text/markdown")`" makes the 302 always fire (check the plan allows header fields in cache-rule expressions). Leave Cloudflare "Markdown for Agents" off (we serve our own Markdown).
   - Do NOT add any `/.well-known/oauth-*` route or a WAF challenge on `/mcp`: a 401/403 makes Claude/ChatGPT start OAuth.
   - Registry publish (not done): serve `/.well-known/mcp-registry-auth` (Ed25519 pubkey), then `mcp-publisher login http --domain althingi.solberg.is` + `publish` with `server.json`. The registry fetches from its cloud: no bot challenge on that path.
+- After a deploy that changes HTML, headers or `<head>`: purge the cache for `althingi.solberg.is`. Pages of complete sessions
+  are cached at the edge for a year (`s-maxage=31536000`), so without a purge they keep the old markup.
 - Rollback: remove the althingi ingress line and restart via `launchctl kickstart -k gui/$(id -u)/com.jokull.cloudflared-tunnel`; delete the CNAME.
 
 ## Layered ingest (docs/INGEST.md; code in scripts/ingest.ts, src/{dump-ingest,derive,service,laws-ingest}.ts)
