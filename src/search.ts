@@ -1,6 +1,8 @@
 import { matterPageUrl, speechPageUrl } from "./althingi-urls.ts";
 // Search v2 (docs/DECISIONS.md §9), query shape v3 (docs/PERFORMANCE.md §3.2). One statement per page; snippets are
 // computed in-process for the returned hits only.
+// Ranking runs on posting lists over the whole corpus (src/engine.ts, docs/PERFORMANCE.md §7). The SQL below is the
+// fallback when no segments are built (a fresh database) or ALTHINGI_SEARCH=sql:
 //   recall  : words -> AND of OR-groups of lemmas over paragraphs.search_vector (all candidate readings)
 //   phrase  : "quoted" -> adjacent best-guess lemmas over paragraphs.seq_vector (<->)
 //   cand    : a MATERIALIZED CTE of (speech_id, seq) straight from the GIN, ANDed with a pkey range for dates (the id is
@@ -14,7 +16,8 @@ import { Lru } from "./cache.ts";
 import { corpusState, type SessionInfo } from "./corpus.ts";
 import type { Sql } from "./db.ts";
 import { type ParsedQuery, describe, parseQuery } from "./explain.ts";
-import { type Snippet, snippets } from "./lemma.ts";
+import { type EngineFilters, contentLemma, rankCorpus } from "./engine.ts";
+import { type Snippet, snippets, tokenStream } from "./lemma.ts";
 import { snippetFromTokens } from "./snippet.ts";
 
 export interface SearchParams {
@@ -218,9 +221,12 @@ const pageLru = new Lru<Promise<SearchResult>>(500);
 /** one speech in the ranked list of a query: its best score, time, best (≤ 2) paragraphs, and the list-wide totals */
 interface RankRow { speech_id: string; score: number; started: string; seqs: number[]; scores: number[]; n_par: number; total: number; n_cand: number }
 // the ranked list per (query, filters, sort, corpus version): paging and repeats read it, never the database
-const rankedLru = new Lru<Promise<RankRow[]>>(300);
+interface RankedList { length: number; at(i: number): Omit<RankRow, "total" | "n_cand">; total: number; /** set when hits and total cover part of the matches only */ capped: boolean; engine: boolean }
+const rankedLru = new Lru<Promise<RankedList>>(100);
+let cachedVersion = -1; // keys carry the version; dropping the old ones frees their memory at once
 export async function search(sql: Sql, p: SearchParams): Promise<SearchResult> {
   const version = (await corpusState(sql)).version;
+  if (version !== cachedVersion) { pageLru.clear(); rankedLru.clear(); cachedVersion = version; }
   const key = `${version}|${JSON.stringify(p)}`;
   let r = pageLru.get(key);
   if (!r) {
@@ -278,7 +284,11 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
   if (session?.last_date && (!to || session.last_date < to)) to = session.last_date;
   let window: SearchResult["window"];
   const selective = p.memberId !== undefined || p.partyId !== undefined || (!!p.matterCls && p.matterNr !== undefined);
-  if (!browse && !selective) {
+  let idFrom = from ? idFloor(from) : null;
+  let idTo = to ? idCeil(to) : null;
+  // SQL path only: the engine ranks everything
+  const narrow = async () => {
+    if (selective) return;
     const lemmas = new Set<string>();
     for (const part of parsed.parts) { part.lemmas.forEach((l) => lemmas.add(l)); part.allOf?.flat().forEach((l) => lemmas.add(l)); }
     let est = estimateCandidates(parsed, await ndoc(sql, [...lemmas]), state.speechesDone * 4); // ~4 paragraphs per speech
@@ -294,9 +304,9 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
     const w = rankWindow(est, state.sessions, state.speechesDone, oldest, hasPhrase ? RANK_CAP / 4 : RANK_CAP);
     if (w.from && (!from || w.from > from)) { from = w.from; window = { from, to: null, capped: false }; }
     if (w.to && (!to || w.to < to)) { to = w.to; window = { from: null, to, capped: false }; }
-  }
-  const idFrom = from ? idFloor(from) : null;
-  const idTo = to ? idCeil(to) : null;
+    idFrom = from ? idFloor(from) : null;
+    idTo = to ? idCeil(to) : null;
+  };
   // speech-level filters (speech_index, indexed): applied to the candidate ids before anything is ranked
   const siFilters = () => sql`
         ${p.memberId !== undefined ? sql`and si.member_id = ${p.memberId}` : sql``}
@@ -323,6 +333,24 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
     : sql``;
   const pageOrder = newest ? sql`order by started desc, speech_id desc` : oldest ? sql`order by started, speech_id` : sql`order by score desc, started desc, speech_id desc`;
 
+  const viaEngine = async (): Promise<RankedList | null> => {
+    const words = parsed.parts.filter((x) => x.kind === "word" && (x.lemmas.length || x.allOf?.length)).map((x) => ({ lemmas: x.lemmas, ...(x.allOf ? { allOf: x.allOf } : {}) }));
+    const phraseLemmas = [...new Set(parsed.parts.filter((x) => x.kind === "phrase").flatMap((x) => tokenStream(x.text))
+      .filter((t) => t.kind === "word" && contentLemma(t.surface, t.lemma)).map((t) => t.lemma))];
+    const filters: EngineFilters = { memberId: p.memberId, type: p.type, lthing: p.lthing, matterCls: p.matterCls, matterNr: p.matterNr, partyId: p.partyId,
+      office: p.office, capacity: p.capacity, debate: p.debate, from: p.dateFrom, to: p.dateTo };
+    const titles = rq && !byTime ? await sql<{ k: string }[]>`select lthing || '/' || cls || '/' || nr as k from matters where title_vector @@ ${rq}` : [];
+    // what the SQL path multiplies in per paragraph text: the surface boost, and for phrase-only queries the phrase rank
+    const boost = byTime ? sql`1.0` : sql`(${rq ? sql`1.0` : sql`ts_rank_cd(${W}, p.seq_vector, ${pq!}, 1) * i.q`} * ${exactBoost.length ? exactBoost.reduce((acc, f) => sql`${acc} * ${f}`) : sql`1.0`})`;
+    const verify = pq || prox ? async (ids: string[], seqs: number[]) => new Map((await sql<{ i: number; m: number }[]>`
+      select k.i::int - 1 as i, ${boost}::float8 as m
+      from unnest(${ids}::text[], ${seqs}::int[]) with ordinality as k(sid, sq, i)
+      join paragraphs p on p.speech_id = k.sid and p.seq = k.sq join paragraph_index i on i.speech_id = k.sid and i.seq = k.sq
+      where true ${pq ? sql`and p.seq_vector @@ ${pq}` : sql``} ${prox ? sql`and p.seq_vector @@ to_tsquery('simple', ${prox})` : sql``}`).map((r) => [r.i, Number(r.m)])) : null;
+    const r = await rankCorpus(sql, version, { words, phraseLemmas, filters, order: newest ? "newest" : oldest ? "oldest" : "score", currentLthing: current, titleMatters: new Set(titles.map((t) => t.k)), verify });
+    return r && { length: r.length, at: (i) => r.at(i), total: r.total, capped: !r.exact, engine: true };
+  };
+
   type Row = {
     speech_id: string; seq: number; text: string; score: number; speech_date: string; started_txt: string;
     member_id: number | null; member_name: string; type: string; debate: string; matter_cls: string | null; matter_nr: number | null;
@@ -331,6 +359,7 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
   };
   const tDb = performance.now();
   let rows: Row[];
+  let capped = false, total_ = 0, viaEngine_ = false;
   if (browse) {
     rows = await sql<Row[]>`
       with best as (
@@ -351,9 +380,9 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
     // A: the ranked speech list for this query + filters (every candidate up to RANK_CAP, scored once), memoized per
     // corpus version; B: text, facts and tokens for the page's rows only. Pages 2..n and repeats never rank again.
     const rankKey = `${version}|${JSON.stringify({ ...p, cursor: undefined, limit: undefined, withTotal: undefined, currentLthing: current })}`;
-    let ranked = rankedLru.get(rankKey);
-    if (!ranked) {
-      ranked = sql<RankRow[]>`
+    const viaSql = async (): Promise<RankedList> => {
+      await narrow();
+      return sql<RankRow[]>`
       with cand as materialized (
         ${rq
           // recall words: the narrow paragraph_index (ids only, GIN over para_vec); phrase/number conditions recheck
@@ -405,18 +434,28 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
              (select total from stats) as total, (select n_cand from stats) as n_cand
       from ranked where rn <= 2 group by speech_id
       ${newest ? sql`order by 3 desc, 1 desc` : oldest ? sql`order by 3, 1` : sql`order by 2 desc, 3 desc, 1 desc`}`
-        .then((r) => r.map((x) => ({ ...x, score: Number(x.score) })));
+        .then((r) => {
+          const list = r.map((x) => ({ ...x, score: Number(x.score) }));
+          return { length: list.length, at: (i: number) => list[i]!, total: list[0]?.total ?? 0, capped: !byTime && (list[0]?.n_cand ?? 0) > RANK_CAP, engine: false };
+        });
+    };
+    let ranked = rankedLru.get(rankKey);
+    if (!ranked) {
+      ranked = viaEngine().then((r) => r ?? viaSql());
       rankedLru.set(rankKey, ranked);
       ranked.catch(() => rankedLru.delete(rankKey));
     }
     const list = await ranked;
+    capped = list.capped; total_ = list.total;
+    if (list.engine) { window = undefined; viaEngine_ = true; }
     // keyset position in the cached list (the cursor is what the previous page returned for its last speech)
-    const after = (x: RankRow) => !cur ? true
+    const after = (x: Pick<RankRow, "score" | "started" | "speech_id">) => !cur ? true
       : newest ? x.started < cur[1] || (x.started === cur[1] && x.speech_id < cur[2])
       : oldest ? x.started > cur[1] || (x.started === cur[1] && x.speech_id > cur[2])
       : x.score < cur[0] || (x.score === cur[0] && (x.started < cur[1] || (x.started === cur[1] && x.speech_id < cur[2])));
-    const start = cur ? list.findIndex(after) : 0;
-    const slice = start < 0 ? [] : list.slice(start, start + limit + 1);
+    let start = 0;
+    if (cur) while (start < list.length && !after(list.at(start))) start++;
+    const slice = Array.from({ length: Math.max(0, Math.min(limit + 1, list.length - start)) }, (_, i) => list.at(start + i));
     const keys = slice.flatMap((x) => x.seqs.map((seq) => ({ speech_id: x.speech_id, seq })));
     const page = keys.length ? await sql<Omit<Row, "score" | "rn" | "n_par" | "total" | "n_cand">[]>`
       select p.speech_id, p.seq, p.text, s.speech_date::text, s.started::text as started_txt,
@@ -432,13 +471,13 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
     for (const x of slice) {
       x.seqs.forEach((seq, i) => {
         const r = byKey.get(`${x.speech_id}\u0001${seq}`);
-        if (r) rows.push({ ...r, score: Number(x.scores[i] ?? x.score), rn: i + 1, n_par: x.n_par, total: list[0]?.total ?? 0, n_cand: list[0]?.n_cand ?? 0 });
+        if (r) rows.push({ ...r, score: Number(x.scores[i] ?? x.score), rn: i + 1, n_par: x.n_par, total: list.total, n_cand: null });
       });
     }
   }
   const dbMs = performance.now() - tDb;
-  const total = p.withTotal && !p.cursor ? (rows[0]?.total ?? 0) : undefined;
-  if (!byTime && (rows[0]?.n_cand ?? 0) > RANK_CAP) window = { from: from ?? null, to: to ?? null, capped: true };
+  const total = p.withTotal && !p.cursor ? (browse ? rows[0]?.total ?? 0 : total_) : undefined;
+  if (capped) window = { from: from ?? null, to: to ?? null, capped: true };
   const cards = rq
     ? await sql<{ lthing: number; cls: string; nr: number; title: string; html_url: string | null }[]>`
         select lthing, cls, nr, title, html_url from matters m
@@ -488,7 +527,8 @@ async function searchUncached(sql: Sql, p: SearchParams, version: number): Promi
     matterCards: cards.map((c) => ({ lthing: c.lthing, cls: c.cls, nr: c.nr, title: c.title, althingiUrl: matterPageUrl(c.lthing, c.cls, c.nr, c.html_url) })),
     nextCursor: all.length > limit && last ? enc([last.score, last._startedTxt, last.speechId]) : null,
     hits: page.map(({ _startedTxt, ...h }) => h),
-    ...(total !== undefined ? { total: Math.min(total, TOTAL_CAP), totalCapped: total > TOTAL_CAP } : {}),
+    // the engine counts every match; when a phrase check stopped early its count is a lower bound
+    ...(total !== undefined ? viaEngine_ ? { total, totalCapped: capped } : { total: Math.min(total, TOTAL_CAP), totalCapped: total > TOTAL_CAP } : {}),
     ...(browse ? { browse: true } : {}),
     ...(window ? { window } : {}),
   };

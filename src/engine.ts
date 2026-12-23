@@ -1,0 +1,305 @@
+// The search engine over sql/0009 (docs/PERFORMANCE.md §7): builds one segment per session (ingest `post`), keeps the
+// speech facts of every segment in memory, and ranks the whole corpus from posting lists. No request reads `paragraphs`
+// to rank. A segment and its postings share a `rev`; a reader that sees another rev reloads the segment and retries.
+import { createHash } from "node:crypto";
+import type { Sql } from "./db.ts";
+import { isStopword } from "lemma-is";
+import {
+  MAX_LEMMAS, PostingsBuilder, type RankPart, type Segment, type SegmentMeta, decodeSegment, encodePar, lemmasOf, rankSegment,
+} from "./postings.ts";
+
+// ---------------------------------------------------------------- build (ingest side)
+
+const metaRows = (sql: Sql, lthing: number) => sql<{ id: string; started: string; member_id: number | null; party_id: number | null; type: string; debate: string; matter_cls: string | null; matter_nr: number | null; office: string | null; capacity: string | null }[]>`
+  select si.id, si.started::text, si.member_id, si.party_id, si.type, si.debate, si.matter_cls, si.matter_nr, s.office, s.speaker_capacity as capacity
+  from speech_index si join speeches s on s.id = si.id where si.lthing = ${lthing} order by si.id collate "C"`;
+
+function encodeMeta(rows: Awaited<ReturnType<typeof metaRows>>): string {
+  const dict = new Map<string, number>();
+  const code = (s: string | null) => { if (s === null) return -1; let i = dict.get(s); if (i === undefined) dict.set(s, (i = dict.size)); return i; };
+  const m: SegmentMeta = {
+    id: rows.map((r) => r.id), started: rows.map((r) => r.started), member: rows.map((r) => r.member_id), party: rows.map((r) => r.party_id),
+    cls: rows.map((r) => r.matter_cls), nr: rows.map((r) => r.matter_nr), dict: [],
+    type: rows.map((r) => code(r.type)), debate: rows.map((r) => code(r.debate)), office: rows.map((r) => code(r.office)), capacity: rows.map((r) => code(r.capacity)),
+  };
+  m.dict = [...dict.keys()];
+  return JSON.stringify(m);
+}
+const md5 = (s: string) => createHash("md5").update(s).digest("hex");
+
+/** Rebuild one session's segment and postings from the stored vectors, swapped in one transaction. */
+export async function buildSegment(sql: Sql, lthing: number): Promise<{ paragraphs: number; lemmas: number }> {
+  const builtAt = (await sql<{ t: Date }[]>`select now() as t`)[0]!.t; // before reading: rows refreshed meanwhile count as newer
+  const speeches = await metaRows(sql, lthing);
+  const ord = new Map(speeches.map((r, i) => [r.id, i]));
+  const b = new PostingsBuilder();
+  const speech: number[] = [], seq: number[] = [], factor: number[] = [];
+  for (let i = 0; i < speeches.length; i += 500) {
+    const ids = speeches.slice(i, i + 500).map((r) => r.id);
+    const rows = await sql<{ speech_id: string; seq: number; q: number; v: string }[]>`
+      select i.speech_id, i.seq, i.q, p.search_vector::text as v from paragraph_index i
+      join paragraphs p on p.speech_id = i.speech_id and p.seq = i.seq
+      where i.speech_id = any(${ids}::text[]) order by i.speech_id collate "C", i.seq`;
+    for (const r of rows) {
+      const n = b.add(speech.length, r.v);
+      speech.push(ord.get(r.speech_id)!); seq.push(r.seq);
+      factor.push(n > 0 ? Number(r.q) / Math.log(n + 1) : 0); // ts_rank_cd's length normalisation (flag 1) × the static score
+    }
+  }
+  const meta = encodeMeta(speeches);
+  await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext('search_segment'), ${lthing})`;
+    const [s] = await tx<{ rev: number }[]>`
+      insert into search_segment (lthing, rev, built_at, n_par, par, meta, meta_hash)
+      values (${lthing}, 1, ${builtAt}, ${speech.length}, ${Buffer.from(encodePar(speech, seq, factor))}, ${meta}, ${md5(meta)})
+      on conflict (lthing) do update set rev = search_segment.rev + 1, built_at = excluded.built_at, n_par = excluded.n_par,
+        par = excluded.par, meta = excluded.meta, meta_hash = excluded.meta_hash returning rev`;
+    await tx`delete from search_postings where lthing = ${lthing}`;
+    let rows: { lemma: string; lthing: number; rev: number; data: Buffer }[] = [];
+    const flush = async () => { if (rows.length) await tx`insert into search_postings ${tx(rows)}`; rows = []; };
+    for (const [lemma, data] of b.entries()) {
+      rows.push({ lemma, lthing, rev: s!.rev, data: Buffer.from(data) });
+      if (rows.length === 5000) await flush();
+    }
+    await flush();
+  });
+  return { paragraphs: speech.length, lemmas: b.size };
+}
+
+/**
+ * Bring segments up to date (ingest `post`): rebuild sessions whose index rows are newer than their segment, and unless
+ * `quick` also rewrite the facts of closed sessions where a party, member or type fix changed them.
+ */
+export async function refreshSegments(sql: Sql, o: { log: (s: string) => void; quick?: boolean; force?: boolean }): Promise<number> {
+  const state = await sql<{ lthing: number; stale: boolean }[]>`
+    select x.lthing, (g.lthing is null or x.built > g.built_at or x.n <> json_array_length(g.meta::json -> 'id')) as stale
+    from (select lthing, max(built_at) as built, count(*)::int as n from speech_index group by lthing) x
+    left join search_segment g on g.lthing = x.lthing order by x.lthing desc`;
+  let n = 0;
+  for (const { lthing, stale } of state) {
+    const t0 = Date.now();
+    if (!stale && !o.force) {
+      if (o.quick) continue;
+      const meta = encodeMeta(await metaRows(sql, lthing));
+      // ids are part of the hash: an unchanged id list is what keeps the ordinals of the postings valid
+      const [g] = await sql<{ meta_hash: string; ids: string }[]>`select meta_hash, (meta::json -> 'id')::text as ids from search_segment where lthing = ${lthing}`;
+      if (g!.meta_hash === md5(meta)) continue;
+      if (JSON.stringify(JSON.parse(g!.ids)) === JSON.stringify((JSON.parse(meta) as SegmentMeta).id)) {
+        await sql`update search_segment set meta = ${meta}, meta_hash = ${md5(meta)} where lthing = ${lthing}`;
+        o.log(`post: search facts ${lthing} updated`); n++;
+        continue;
+      }
+    }
+    const r = await buildSegment(sql, lthing);
+    o.log(`post: search segment ${lthing}: ${r.paragraphs} paragraphs, ${r.lemmas} lemmas in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    n++;
+  }
+  const gone = await sql`delete from search_segment g where not exists (select 1 from speech_index si where si.lthing = g.lthing) returning lthing`;
+  if (gone.length) await sql`delete from search_postings where lthing = any(${gone.map((g) => g.lthing)}::int[])`;
+  return n;
+}
+
+// ---------------------------------------------------------------- load (request side)
+
+interface Loaded { version: number; segments: Map<number, Segment & { metaHash: string }>; loading: Promise<void> | null }
+// one copy per database, not per pool: the web and MCP pools read the same corpus
+const engines = new Map<string, Loaded>();
+const dbKey = (sql: Sql) => `${sql.options.host}:${sql.options.port}/${sql.options.database}`;
+
+async function loadSegments(sql: Sql, e: Loaded): Promise<void> {
+  const heads = await sql<{ lthing: number; rev: number; meta_hash: string }[]>`select lthing, rev, meta_hash from search_segment`;
+  const next = new Map(e.segments);
+  for (const l of next.keys()) if (!heads.some((h) => h.lthing === l)) next.delete(l);
+  for (const h of heads) {
+    const have = next.get(h.lthing);
+    if (have && have.rev === h.rev && have.metaHash === h.meta_hash) continue;
+    const [r] = await sql<{ lthing: number; rev: number; n_par: number; par: Uint8Array; meta: string; meta_hash: string }[]>`
+      select lthing, rev, n_par, par, meta, meta_hash from search_segment where lthing = ${h.lthing}`;
+    if (r) next.set(r.lthing, { ...decodeSegment(r), metaHash: r.meta_hash });
+  }
+  e.segments = next;
+}
+
+/** The loaded segments, refreshed when the corpus version moves. Null when none are built (the caller uses the SQL path). */
+export async function segments(sql: Sql, version: number, force = false): Promise<Map<number, Segment> | null> {
+  if (process.env.ALTHINGI_SEARCH === "sql") return null;
+  let e = engines.get(dbKey(sql));
+  if (!e) engines.set(dbKey(sql), (e = { version: -1, segments: new Map(), loading: null }));
+  if (e.version !== version || force) {
+    const cur = e;
+    cur.loading ??= loadSegments(sql, cur).then(() => { cur.version = version; }).finally(() => { cur.loading = null; });
+    await cur.loading;
+  }
+  return e.segments.size ? e.segments : null;
+}
+
+// ---------------------------------------------------------------- query
+
+export interface EngineFilters {
+  memberId?: number; type?: string; lthing?: number; matterCls?: string; matterNr?: number; partyId?: number;
+  office?: string; capacity?: string; debate?: string[]; from?: string; to?: string;
+}
+export interface RankedSpeech { speech_id: string; started: string; score: number; seqs: number[]; scores: number[]; n_par: number }
+/** A ranked list kept compact (typed arrays): 10,000 speeches are ~0.4 MB in the cache. */
+export class Ranked {
+  constructor(private segs: Segment[], private seg: Uint16Array, private sp: Int32Array, private s1: Float64Array, private s2: Float64Array,
+    private q1: Int32Array, private q2: Int32Array, private n: Int32Array, readonly length: number, readonly total: number,
+    /** false: verification stopped early, `total` is a lower bound */ readonly exact: boolean) {}
+  at(i: number): RankedSpeech {
+    const m = this.segs[this.seg[i]!]!.meta, k = this.sp[i]!, two = this.q2[i]! >= 0;
+    return { speech_id: m.id[k]!, started: m.started[k]!, score: this.s1[i]!, seqs: two ? [this.q1[i]!, this.q2[i]!] : [this.q1[i]!],
+      scores: two ? [this.s1[i]!, this.s2[i]!] : [this.s1[i]!], n_par: this.n[i]! };
+  }
+}
+
+/** the ranked list kept per query; `total` still counts every matching speech */
+export const LIST_CAP = 10_000;
+/** paragraphs whose word order is read from the table for a phrase or number condition, best candidates first */
+export const VERIFY_CAP = 3_000;
+const VERIFY_ENOUGH = 400, VERIFY_BATCH = 250, VERIFY_PARALLEL = 4;
+
+function allowedSpeeches(s: Segment, f: EngineFilters): Uint8Array | null | "none" {
+  if (f.lthing !== undefined && f.lthing !== s.lthing) return "none";
+  const m = s.meta;
+  const tests: ((i: number) => boolean)[] = [];
+  if (f.memberId !== undefined) tests.push((i) => m.member[i] === f.memberId);
+  if (f.partyId !== undefined) tests.push((i) => m.party[i] === f.partyId);
+  const oneOf = (col: number[], ok: (v: string) => boolean) => { const set = new Set(m.dict.flatMap((v, i) => (ok(v) ? [i] : []))); tests.push((i) => set.has(col[i]!)); };
+  if (f.type) oneOf(m.type, (v) => v === f.type);
+  if (f.debate?.length) oneOf(m.debate, (v) => f.debate!.includes(v));
+  if (f.capacity) oneOf(m.capacity, (v) => v === f.capacity);
+  if (f.office) { const p = f.office.toLowerCase(); oneOf(m.office, (v) => v.toLowerCase().startsWith(p)); }
+  if (f.matterCls && f.matterNr !== undefined) tests.push((i) => m.cls[i] === f.matterCls && m.nr[i] === f.matterNr);
+  // `started` is 'YYYY-MM-DD hh:mm:ss': the date is its prefix
+  if (f.from) tests.push((i) => m.started[i]!.slice(0, 10) >= f.from!);
+  if (f.to) tests.push((i) => m.started[i]!.slice(0, 10) <= f.to!);
+  if (!tests.length) return null;
+  const out = new Uint8Array(s.nSpeech);
+  let any = false;
+  for (let i = 0; i < s.nSpeech; i++) if (tests.every((t) => t(i))) { out[i] = 1; any = true; }
+  return any ? out : "none";
+}
+
+export interface EngineQuery {
+  /** recall words (AND of parts); empty for a phrase-only query */
+  words: RankPart[];
+  /** content lemmas of quoted phrases: required, but scored by the phrase itself */
+  phraseLemmas: string[];
+  filters: EngineFilters;
+  order: "score" | "newest" | "oldest";
+  currentLthing: number;
+  /** speeches on a matter whose title matches the words score higher */
+  titleMatters: Set<string>;
+  /** checks word order on `paragraphs` and returns the multiplier per surviving key index; null when nothing to verify */
+  verify: ((ids: string[], seqs: number[]) => Promise<Map<number, number>>) | null;
+}
+
+/** Null when the engine cannot answer (nothing built, or too many lemmas). */
+export async function rankCorpus(sql: Sql, version: number, q: EngineQuery): Promise<Ranked | null> {
+  let segs = await segments(sql, version);
+  if (!segs) return null;
+  const required: RankPart[] = [...q.words, ...q.phraseLemmas.map((l) => ({ lemmas: [l] }))];
+  const lemmas = lemmasOf(required);
+  if (lemmas.length > MAX_LEMMAS) return null;
+  const read = () => sql<{ lemma: string; lthing: number; rev: number; data: Uint8Array }[]>`
+    select lemma, lthing, rev, data from search_postings where lemma = any(${lemmas}::text[])
+      ${q.filters.lthing !== undefined ? sql`and lthing = ${q.filters.lthing}` : sql``}`;
+  let rows = lemmas.length ? await read() : [];
+  if (rows.some((r) => segs!.get(r.lthing)?.rev !== r.rev)) { // a session was rebuilt since the facts were loaded
+    segs = await segments(sql, version, true);
+    if (!segs) return null;
+    rows = await read();
+    if (rows.some((r) => segs!.get(r.lthing)?.rev !== r.rev)) throw new Error("search segments changed twice during a query");
+  }
+  const bySeg = new Map<number, Map<string, Uint8Array>>();
+  for (const r of rows) (bySeg.get(r.lthing) ?? bySeg.set(r.lthing, new Map()).get(r.lthing)!).set(r.lemma, r.data);
+
+  const list = [...segs.values()];
+  const byTime = q.order !== "score";
+  // matching paragraphs over all segments
+  let hits: { g: number; par: Int32Array; score: Float64Array }[] = [];
+  list.forEach((s, g) => {
+    const allowed = allowedSpeeches(s, q.filters);
+    if (allowed === "none") return;
+    let h;
+    if (required.length) {
+      const post = bySeg.get(s.lthing);
+      if (!post) return;
+      h = rankSegment(s, required, post, { ...(q.words.length && q.phraseLemmas.length ? { rankParts: q.words } : {}), allowed });
+    } else { // a phrase of stopwords only: every paragraph is a candidate, by its static score
+      const par: number[] = [];
+      for (let i = 0; i < s.nPar; i++) if (!allowed || allowed[s.parSpeech[i]!]) par.push(i);
+      h = { par: Int32Array.from(par), score: Float64Array.from(par, (i) => s.parFactor[i]!) };
+    }
+    if (h.par.length) hits.push({ g, par: h.par, score: h.score });
+  });
+  // query-dependent boosts that hold for a whole speech
+  for (const h of hits) {
+    const s = list[h.g]!, m = s.meta, now = s.lthing === q.currentLthing ? 1.1 : 1;
+    for (let i = 0; i < h.par.length; i++) {
+      const k = s.parSpeech[h.par[i]!]!;
+      if (now !== 1) h.score[i]! *= now;
+      if (q.titleMatters.size && m.nr[k] !== null && q.titleMatters.has(`${s.lthing}/${m.cls[k]}/${m.nr[k]}`)) h.score[i]! *= 1.3;
+    }
+  }
+  let exact = true;
+  if (q.verify) ({ hits, exact } = await verified(list, hits, q));
+
+  // best two paragraphs per speech (a speech's paragraphs are adjacent ordinals)
+  const seg: number[] = [], sp: number[] = [], s1: number[] = [], s2: number[] = [], q1: number[] = [], q2: number[] = [], n: number[] = [];
+  for (const h of hits) {
+    const s = list[h.g]!;
+    for (let i = 0; i < h.par.length; ) {
+      const k = s.parSpeech[h.par[i]!]!;
+      let a = -1, b = -1, sa = -Infinity, sb = -Infinity, c = 0;
+      for (; i < h.par.length && s.parSpeech[h.par[i]!] === k; i++, c++) {
+        const v = byTime ? 1 : h.score[i]!;
+        if (v > sa) { sb = sa; b = a; sa = v; a = h.par[i]!; } else if (v > sb) { sb = v; b = h.par[i]!; }
+      }
+      seg.push(h.g); sp.push(k); s1.push(sa); s2.push(b < 0 ? 0 : sb); q1.push(s.parSeq[a]!); q2.push(b < 0 ? -1 : s.parSeq[b]!); n.push(c);
+    }
+  }
+  const total = seg.length;
+  let order = Array.from({ length: total }, (_, i) => i);
+  const started = (i: number) => list[seg[i]!]!.meta.started[sp[i]!]!, id = (i: number) => list[seg[i]!]!.meta.id[sp[i]!]!;
+  const late = (a: number, b: number) => { const x = started(a), y = started(b); return x < y ? 1 : x > y ? -1 : id(a) < id(b) ? 1 : -1; };
+  if (!byTime && total > LIST_CAP) { // keep the best LIST_CAP before the full sort
+    const floor = Float64Array.from(s1).sort()[total - LIST_CAP]!;
+    order = order.filter((i) => s1[i]! >= floor);
+  }
+  order.sort(q.order === "newest" ? late : q.order === "oldest" ? (a, b) => late(b, a) : (a, b) => s1[b]! - s1[a]! || late(a, b));
+  if (order.length > LIST_CAP) order.length = LIST_CAP;
+  const pick = <T extends { from(a: number[], f: (i: number) => number): InstanceType<any> }>(t: T, src: number[]) => t.from(order, (i) => src[i]!);
+  return new Ranked(list, pick(Uint16Array, seg), pick(Int32Array, sp), pick(Float64Array, s1), pick(Float64Array, s2), pick(Int32Array, q1), pick(Int32Array, q2), pick(Int32Array, n), order.length, total, exact);
+}
+
+/** Phrases and "fjárlög 2026" need word order, which only `paragraphs` has: check the best candidates first, stop when enough hold. */
+async function verified(list: Segment[], hits: { g: number; par: Int32Array; score: Float64Array }[], q: EngineQuery) {
+  type C = { h: number; i: number; score: number };
+  let cand: C[] = [];
+  hits.forEach((x, h) => { for (let i = 0; i < x.par.length; i++) cand.push({ h, i, score: x.score[i]! }); });
+  const at = (c: C) => { const s = list[hits[c.h]!.g]!; return s.meta.started[s.parSpeech[hits[c.h]!.par[c.i]!]!]!; };
+  if (q.order === "score") cand.sort((a, b) => b.score - a.score);
+  else { const t = cand.map((c) => ({ c, t: at(c) })); t.sort((a, b) => (a.t < b.t ? 1 : a.t > b.t ? -1 : 0) * (q.order === "newest" ? 1 : -1)); cand = t.map((x) => x.c); }
+  const keep = hits.map(() => new Map<number, number>());
+  let checked = 0, held = 0;
+  while (checked < Math.min(cand.length, VERIFY_CAP) && held < VERIFY_ENOUGH) {
+    const batches: C[][] = [];
+    for (let k = 0; k < VERIFY_PARALLEL && checked < Math.min(cand.length, VERIFY_CAP); k++) { batches.push(cand.slice(checked, checked + VERIFY_BATCH)); checked += VERIFY_BATCH; }
+    await Promise.all(batches.map(async (b) => {
+      const key = (c: C) => { const s = list[hits[c.h]!.g]!, p = hits[c.h]!.par[c.i]!; return [s.meta.id[s.parSpeech[p]!]!, s.parSeq[p]!] as const; };
+      const ok = await q.verify!(b.map((c) => key(c)[0]), b.map((c) => key(c)[1]));
+      for (const [i, m] of ok) { const c = b[i]!; keep[c.h]!.set(c.i, m); held++; }
+    }));
+  }
+  const out = hits.map((x, h) => {
+    const is = [...keep[h]!.keys()].sort((a, b) => a - b);
+    // a phrase-only query is scored by the phrase itself: verify returns the whole score but the running-session boost
+    const base = list[x.g]!.lthing === q.currentLthing ? 1.1 : 1;
+    return { g: x.g, par: Int32Array.from(is, (i) => x.par[i]!), score: Float64Array.from(is, (i) => (q.words.length ? x.score[i]! : base) * keep[h]!.get(i)!) };
+  }).filter((x) => x.par.length);
+  return { hits: out, exact: checked >= cand.length };
+}
+
+/** Lemmas of a phrase that are surely in the posting lists: neither the word as written nor its lemma is a stopword. */
+export const contentLemma = (surface: string, lemma: string): boolean => !isStopword(surface) && !isStopword(lemma) && !/\s/.test(lemma);

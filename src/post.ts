@@ -1,12 +1,15 @@
 // Post-ingest hooks (docs/INGEST.md §5, docs/PERFORMANCE.md §3.3): the speech-level index reconciliation, the corpus
 // state row, the vocab MV refresh, a hook for sitemaps/cache purge, the run's close.
 import type { Sql } from "./db.ts";
+import { refreshSegments } from "./engine.ts";
 import { refreshCorpusState, refreshSpeechIndex, setState } from "./db.ts";
 
 /**
  * - speech_index: rows missing or older than their speech's text (saveSpeechText writes them in its own transaction,
  *   so this catches reindexes and anything written by older code), then the whole current session (party, member and
  *   type fixes from `derive` do not touch fetched_at). Batches of 500 ids; a session is ~2.5k rows, < 2 s.
+ * - search segments (sql/0009): sessions with newer index rows are rebuilt; the full post also carries fact fixes over.
+ *   Before corpus_state, whose version tells the web process to reload them.
  * - corpus_state_refresh(): the one row the web layer reads (counts, dates, sessions, complete flags, version).
  * - `refresh materialized view concurrently vocab` (nightly and after a dump drop; not per poll). Falls back to a plain
  *   refresh when the MV has never been populated (concurrently refuses that).
@@ -34,6 +37,7 @@ export async function post(sql: Sql, o: { runId: number; log: (s: string) => voi
     catch { await sql`refresh materialized view vocab`; }
     o.log(`post: vocab refreshed in ${((Date.now() - t1) / 1000).toFixed(1)} s`);
   }
+  await refreshSegments(sql, { log: o.log, quick: !o.refreshVocab });
   o.log(`post: corpus_state version ${await refreshCorpusState(sql)}`);
   await setState(sql, "sitemaps_dirty_since_run", o.runId);
   const hook = process.env.POST_INGEST_HOOK;
