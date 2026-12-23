@@ -144,3 +144,17 @@ describe("status codes and headers", () => {
     expect((await get("/app.css")).headers.get("cache-control")).toBe("public, max-age=86400");
   });
 });
+
+describe("sitemaps", () => {
+  test("lists.xml holds the pages under each directory, session files hold their sitting days; every list page answers 200", async () => {
+    if (!s) return;
+    const locs = async (n: string) => [...(await (await get(`/sitemaps/${n}.xml`)).text()).matchAll(/<loc>https:\/\/althingi\.solberg\.is([^<]*)<\/loc>/g)].map((m) => m[1]!);
+    const lists = await locs("lists");
+    for (const p of ["/mal/157", "/thingskjol/157", "/log/1991", "/dagar/2018"]) expect(lists).toContain(p);
+    for (const re of [/^\/flokkar\/\d+$/, /^\/efni\/\d+$/, /^\/nefndir\/\d+$/]) expect(lists.some((l) => re.test(l)), String(re)).toBe(true);
+    expect(new Set(lists).size).toBe(lists.length);
+    const app = createApp(s.sql);
+    for (const l of lists) expect((await get(l, {}, app)).status, l).toBe(200);
+    expect(await locs("148")).toContain("/dagar/2018-03-06");
+  });
+});

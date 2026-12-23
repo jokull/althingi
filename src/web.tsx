@@ -157,13 +157,14 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     return c.body(d.markdown, 200, { ...MD, Link: `<${SITE}${d.path}>; rel="canonical"` });
   });
 
-  // sitemaps: an index, one file per session with text (matters + speeches), members, laws, and the static pages
+  // sitemaps: an index, one file per session with text (matters, speeches, sitting days), members, laws, the static pages
+  // and the list pages under them. Left out: documents (no text here yet, only links) and lists with nothing on them.
   const XMLH = { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": LIVE };
   const urlset = (urls: { loc: string; lastmod?: string | null }[]) =>
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`;
   app.get("/sitemap.xml", async (c) => {
     const ls = await sql<{ lthing: number; last: string | null }[]>`select lthing, max(fetched_at)::date::text as last from speeches where text_state = 'done' group by 1 order by 1 desc`;
-    const maps = ["static", "members", "laws", ...ls.map((l) => String(l.lthing))];
+    const maps = ["static", "lists", "members", "laws", ...ls.map((l) => String(l.lthing))];
     return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.map((m) => `<sitemap><loc>${SITE}/sitemaps/${m}.xml</loc>${ls.find((l) => String(l.lthing) === m)?.last ? `<lastmod>${ls.find((l) => String(l.lthing) === m)!.last}</lastmod>` : ""}</sitemap>`).join("\n")}\n</sitemapindex>\n`, 200, XMLH);
   });
   app.get("/sitemaps/:name{[a-z0-9]+\\.xml}", async (c) => {
@@ -171,15 +172,21 @@ export function createApp(sql: Sql, opts: AppOpts = {}) {
     if (name === "static") return c.body(urlset(["/", "/um", "/mcp", "/llms.txt", "/thingmenn", "/flokkar", "/mal", "/thingskjol", "/log", "/nefndir", "/efni", "/dagar", "/raedur"].map((loc) => ({ loc }))), 200, XMLH);
     if (name === "members") return c.body(urlset((await sql<{ id: number }[]>`select id from members where exists (select 1 from seats s where s.member_id = members.id) order by id`).map((m) => ({ loc: `/thingmenn/${m.id}` }))), 200, XMLH);
     if (name === "laws") return c.body(urlset((await sql<{ year: number; nr: number }[]>`select year, nr from laws_current order by year, nr`).map((l) => ({ loc: `/log/${l.year}/${l.nr}` }))), 200, XMLH);
+    if (name === "lists") {
+      const [ms, ds, ly, dy, ps, ts, cs] = await Promise.all([sessionsWith(sql, "matters"), sessionsWith(sql, "documents"), lawYears(sql), dayYears(sql),
+        partiesIndex(sql, (await current()).seatLthing), topicsIndex(sql), committeesIndex(sql)]);
+      return c.body(urlset([...ms.map((s) => `/mal/${s.lthing}`), ...ds.map((s) => `/thingskjol/${s.lthing}`), ...ly.map((y) => `/log/${y.year}`), ...dy.map((y) => `/dagar/${y.year}`),
+        ...ps.filter((p) => p.members > 0).map((p) => `/flokkar/${p.id}`), ...ts.filter((t) => t.matters > 0).map((t) => `/efni/${t.id}`), ...cs.filter((x) => x.matters > 0).map((x) => `/nefndir/${x.id}`)].map((loc) => ({ loc }))), 200, XMLH);
+    }
     const lthing = num(name);
     if (lthing === undefined) return c.text("fannst ekki", 404);
     const [ms, sp] = await Promise.all([
       sql<{ cls: string; nr: number; d: string | null }[]>`select cls, nr, detail_fetched_at::date::text d from matters where lthing = ${lthing} order by cls, nr`,
-      sql<{ id: string; d: string | null }[]>`select id, fetched_at::date::text d from speeches where lthing = ${lthing} and text_state = 'done' order by started limit 45000`,
+      sql<{ id: string; d: string | null; day: string }[]>`select id, fetched_at::date::text d, speech_date::text as day from speeches where lthing = ${lthing} and text_state = 'done' order by started limit 45000`,
     ]);
     if (!ms.length && !sp.length) return c.text("fannst ekki", 404);
     await cacheFor(c, lthing);
-    return c.body(urlset([...ms.map((m) => ({ loc: `/mal/${lthing}/${m.cls.toLowerCase()}/${m.nr}`, lastmod: m.d })), ...sp.map((x) => ({ loc: `/raedur/${x.id}`, lastmod: x.d }))]), 200, { "Content-Type": XMLH["Content-Type"] });
+    return c.body(urlset([...ms.map((m) => ({ loc: `/mal/${lthing}/${m.cls.toLowerCase()}/${m.nr}`, lastmod: m.d })), ...[...new Set(sp.map((x) => x.day))].map((d) => ({ loc: `/dagar/${d}` })), ...sp.map((x) => ({ loc: `/raedur/${x.id}`, lastmod: x.d }))]), 200, { "Content-Type": XMLH["Content-Type"] });
   });
 
   app.get("/healthz", async (c) => {
